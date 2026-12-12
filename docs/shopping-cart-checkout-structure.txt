@@ -1,0 +1,326 @@
+
+# SHOPPING CART PLATFORM
+## Estructura y arquitectura inicial del proyecto
+
+### 1. Objetivo
+
+Desarrollar una plataforma de Shopping Cart + Checkout como laboratorio práctico de aprendizaje y preparación técnica para entrevistas de Full Stack Java Engineer.
+
+El proyecto estará basado en una arquitectura de microservicios independientes, utilizando Java, Spring Boot, Angular, React y diferentes tecnologías de persistencia y comunicación.
+
+La plataforma permitirá implementar un flujo de compra completo, desde la autenticación del usuario hasta la confirmación de la orden, incluyendo el procesamiento simulado de pagos y el envío de notificaciones.
+
+---
+
+### 2. Estructura general del repositorio
+
+```text
+Shopping-Cart-Platform/
+├── app/
+│   ├── frontend/
+│   │   ├── shopping-cart-angular-ui/
+│   │   └── shopping-cart-react-ui/
+│   └── backend/
+│       └── shopping-cart-api/
+│           ├── pom.xml
+│           ├── api-parent/
+│           │   ├── pom.xml
+│           │   ├── services/
+│           │   │   ├── auth-service/
+│           │   │   ├── product-service/
+│           │   │   ├── inventory-service/
+│           │   │   ├── cart-service/
+│           │   │   ├── order-service/
+│           │   │   ├── payment-service/
+│           │   │   └── notification-service/
+│           │   ├── infrastructure/
+│           │   │   └── api-gateway/
+│           │   └── libraries/
+│           └── database/
+│               ├── pom.xml
+│               ├── oracle/
+│               │   ├── auth-service/
+│               │   ├── product-service/
+│               │   ├── inventory-service/
+│               │   ├── order-service/
+│               │   └── payment-service/
+│               └── mongodb/
+│                   └── cart-service/
+├── docker/
+├── docs/
+└── scripts/
+```
+
+El repositorio Git tendrá su propia estructura.
+
+Maven se utilizará para organizar y construir los proyectos backend mediante una estructura multimódulo.
+
+Los proyectos frontend serán independientes.
+
+El proyecto database será independiente de las aplicaciones Spring Boot y contendrá los scripts y migraciones correspondientes a cada microservicio.
+
+El directorio libraries se utilizará únicamente cuando exista una necesidad real de compartir componentes, evitando abstracciones prematuras.
+
+---
+
+### 3. Frontend
+
+Tendremos dos aplicaciones independientes que consumirán las APIs backend mediante el API Gateway.
+
+**shopping-cart-angular-ui**
+- Angular.
+- TypeScript.
+- RxJS.
+- Registro y autenticación.
+- Catálogo de productos.
+- Carrito de compras.
+- Checkout.
+- Consulta de órdenes.
+- Visualización del resultado de los pagos.
+
+**shopping-cart-react-ui**
+- React.
+- TypeScript.
+- Hooks.
+- Registro y autenticación.
+- Catálogo de productos.
+- Carrito de compras.
+- Checkout.
+- Consulta de órdenes.
+- Visualización del resultado de los pagos.
+
+Ambas aplicaciones utilizarán los mismos contratos de API y consumirán los servicios backend a través del API Gateway.
+
+---
+
+### 4. Backend: microservicios y responsabilidades
+
+La solución estará compuesta por siete microservicios de negocio y un API Gateway.
+
+**API Gateway**
+- Punto de entrada de las solicitudes.
+- Enrutamiento hacia los microservicios.
+- Validación local de tokens JWT.
+- Configuración de rutas públicas y protegidas.
+- Seguridad de entrada.
+- Manejo de errores.
+
+**Auth Service**
+- Registro de usuarios.
+- Login y logout.
+- Validación de credenciales.
+- Administración de usuarios.
+- Roles y permisos.
+- Generación de JWT (Access Token).
+- Renovación de tokens (Refresh Token).
+- Gestión de expiración y revocación de tokens.
+- Persistencia en Oracle.
+
+**Product Service**
+- Administración del catálogo.
+- Creación y actualización de productos.
+- Consulta de productos.
+- Administración de precios.
+- Persistencia en Oracle.
+
+**Inventory Service**
+- Administración de existencias.
+- Consulta de disponibilidad.
+- Control de cantidades disponibles y reservadas.
+- Reserva de inventario.
+- Confirmación y liberación de reservas.
+- Registro de movimientos de inventario.
+- Persistencia en Oracle.
+
+**Cart Service**
+- Administración de carritos.
+- Agregar productos.
+- Modificar cantidades.
+- Eliminar productos.
+- Consulta de carritos.
+- Persistencia en MongoDB.
+
+**Order Service**
+- Creación y administración de órdenes.
+- Proceso de Checkout.
+- Gestión de estados de las órdenes.
+- Coordinación del proceso de compra.
+- Coordinación de reservas de inventario.
+- Coordinación del procesamiento de pagos.
+- Persistencia en Oracle.
+
+**Payment Service**
+- Procesamiento de pagos.
+- Administración del estado de los pagos.
+- Comunicación con un proveedor de pagos.
+- Simulación inicial de un proveedor de pagos.
+- Manejo de pagos aprobados y rechazados.
+- Manejo de errores y timeouts.
+- Idempotencia para evitar cobros duplicados.
+- Preparación para operaciones de reembolso.
+- Persistencia en Oracle.
+
+Inicialmente, los pagos serán simulados. No utilizaremos tarjetas reales ni procesaremos transacciones financieras reales.
+
+**Notification Service**
+- Consumo de eventos publicados en Kafka.
+- Gestión del envío de notificaciones.
+- Envío de correos electrónicos como primer canal.
+- Notificaciones relacionadas con usuarios, órdenes y pagos.
+- Manejo de errores y reintentos.
+- Prevención de notificaciones duplicadas.
+- Preparación para otros canales de notificación.
+
+Inicialmente no tendrá una base de datos propia.
+
+Cada microservicio será independiente y responsable de su propia lógica de negocio y persistencia.
+
+---
+
+### 5. Bases de datos y persistencia
+
+**Oracle**
+
+Se utilizará para los siguientes microservicios:
+
+- Auth Service.
+- Product Service.
+- Inventory Service.
+- Order Service.
+- Payment Service.
+
+Se utilizarán esquemas independientes dentro de una misma instancia Oracle.
+
+Esquemas previstos:
+
+- AUTH_SCHEMA.
+- PRODUCT_SCHEMA.
+- INVENTORY_SCHEMA.
+- ORDER_SCHEMA.
+- PAYMENT_SCHEMA.
+
+Cada microservicio será propietario de su esquema y de sus datos.
+
+No se establecerán relaciones de claves foráneas entre tablas pertenecientes a diferentes microservicios.
+
+**MongoDB**
+
+Se utilizará para Cart Service.
+
+- Persistencia de carritos.
+- Documentos con productos y cantidades.
+- Operaciones sobre los elementos del carrito.
+
+**Redis**
+
+Se utilizará como sistema de caché.
+
+- Caché de información consultada frecuentemente.
+- Expiración mediante TTL.
+- Actualización e invalidación de caché.
+- No será la fuente principal de información del negocio.
+
+**Kafka**
+
+Se utilizará para comunicación asíncrona y distribución de eventos entre microservicios.
+
+**Liquibase**
+
+Se utilizará para administrar las migraciones de Oracle mediante changelogs XML.
+
+**MongoDB migrations**
+
+Se administrarán inicialmente mediante scripts versionados y ejecutables con mongosh.
+
+---
+
+### 6. Comunicación y flujo de Checkout
+
+La arquitectura utilizará dos mecanismos de comunicación:
+
+**REST**
+- Comunicación síncrona entre microservicios.
+- Consulta de productos.
+- Consulta de disponibilidad.
+- Comunicación entre Order Service e Inventory Service.
+- Comunicación entre Order Service y Payment Service.
+- Operaciones de autenticación mediante Auth Service.
+
+**Kafka**
+- Comunicación asíncrona.
+- Publicación y consumo de eventos de negocio.
+- Integración de procesos distribuidos.
+- Distribución de eventos para Notification Service.
+
+**Flujo conceptual de Checkout**
+
+1. El usuario solicita Checkout desde el frontend.
+2. Order Service obtiene la información necesaria del carrito.
+3. Order Service crea una orden con estado PENDING.
+4. Order Service solicita a Inventory Service la reserva de existencias.
+5. Si la reserva es exitosa, Order Service solicita el procesamiento del pago a Payment Service.
+6. Payment Service procesa el pago mediante el proveedor simulado.
+7. Si el pago es aprobado, Order Service continúa con la confirmación de la compra.
+8. Inventory Service confirma la reserva.
+9. Order Service actualiza la orden a CONFIRMED.
+10. Se publican los eventos correspondientes en Kafka.
+11. Notification Service consume los eventos y gestiona las notificaciones.
+
+Si el inventario no está disponible o el pago es rechazado, Order Service coordinará la cancelación y las operaciones compensatorias correspondientes.
+
+El proceso se implementará progresivamente utilizando patrones como Saga, idempotencia y Transactional Outbox.
+
+**Autenticación y seguridad**
+
+- Auth Service será responsable de autenticar usuarios y emitir tokens.
+- API Gateway validará localmente los JWT.
+- Cada microservicio protegido también validará los tokens y aplicará sus reglas de autorización.
+- No se realizará una llamada síncrona a Auth Service en cada solicitud protegida.
+- Las contraseñas se almacenarán utilizando mecanismos seguros de hash.
+
+---
+
+### 7. Infraestructura local
+
+Los componentes de infraestructura se ejecutarán inicialmente en contenedores Docker independientes.
+
+| Componente | Imagen | Contenedor | Puerto |
+|---|---|---|---|
+| Oracle | gvenzl/oracle-free:latest | oracle-v23 | 1521 |
+| MongoDB | mongo:8.0 | mongodb | 27017 |
+| Redis | redis:8-alpine | redis | 6379 |
+| Kafka | apache/kafka:4.1.1 | kafka | 9092 |
+
+Los contenedores utilizarán volúmenes persistentes cuando corresponda.
+
+Kafka utilizará modo KRaft, sin ZooKeeper.
+
+Durante la primera etapa los contenedores se administrarán individualmente.
+
+Docker Compose se incorporará posteriormente como parte del trabajo de Docker y Kubernetes.
+
+---
+
+### 8. Principios arquitectónicos
+
+- Microservicios independientes.
+- Responsabilidad de negocio claramente definida.
+- Database per Service.
+- Propiedad de datos por microservicio.
+- Comunicación síncrona mediante REST cuando se requiera una respuesta inmediata.
+- Comunicación asíncrona mediante Kafka para eventos de negocio.
+- API Gateway como punto de entrada para las aplicaciones frontend.
+- Validación de JWT y autorización en los servicios protegidos.
+- Redis como caché, no como fuente principal de datos.
+- Checkout coordinado por Order Service.
+- Procesamiento de pagos responsabilidad exclusiva de Payment Service.
+- Notificaciones desacopladas mediante Notification Service.
+- Manejo de consistencia distribuida mediante Saga y operaciones compensatorias.
+- Evitar dependencias y librerías compartidas innecesarias.
+- Implementación incremental de la arquitectura.
+
+---
+
+**Resultado esperado**
+
+Una plataforma de Shopping Cart + Checkout basada en microservicios independientes que permita implementar un flujo de compra completo, incluyendo autenticación, catálogo, inventario, carrito, órdenes, pagos simulados y notificaciones mediante eventos Kafka.

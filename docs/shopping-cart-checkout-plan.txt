@@ -1,0 +1,1008 @@
+==================================================
+PLAN DE PREPARACIÓN TÉCNICA – COFORGE
+ARQUITECTURA DE MICROSERVICIOS
+
+PROYECTO: SHOPPING CART + CHECKOUT
+==================================================
+
+
+==================================================
+1. OBJETIVO
+==================================================
+
+Construir una aplicación de comercio electrónico basada
+en microservicios independientes utilizando Java 27,
+Spring Boot y tecnologías empresariales.
+
+El proyecto servirá para practicar todos los temas
+identificados en el feedback técnico de Coforge.
+
+La prioridad será implementar código real, ejecutar
+los servicios, probarlos y resolver problemas.
+
+El proyecto se desarrollará incrementalmente, incorporando
+las tecnologías y funcionalidades conforme avancemos.
+
+
+==================================================
+2. ARQUITECTURA GENERAL
+==================================================
+
+MICROSERVICIOS:
+
+1. API Gateway
+
+   - Punto de entrada.
+   - Routing.
+   - Configuración de rutas.
+   - Manejo de errores.
+   - Seguridad de entrada.
+   - Validación local de JWT.
+   - Enrutamiento hacia los microservicios.
+
+2. Auth Service
+
+   - Registro de usuarios.
+   - Login y logout.
+   - Validación de credenciales.
+   - Administración de usuarios.
+   - Roles y permisos.
+   - Generación de JWT (Access Token).
+   - Renovación de tokens (Refresh Token).
+   - Expiración y revocación de tokens.
+   - Persistencia Oracle (AUTH_SCHEMA).
+
+3. Product Service
+
+   - Administración de productos.
+   - Gestión del catálogo.
+   - Consulta de precios.
+   - Estado de los productos.
+   - Persistencia Oracle (PRODUCT_SCHEMA).
+
+4. Inventory Service
+
+   - Administración de existencias.
+   - Consulta de disponibilidad.
+   - Control de cantidades disponibles y reservadas.
+   - Reserva de inventario.
+   - Confirmación de reservas.
+   - Liberación de reservas.
+   - Registro de movimientos de inventario.
+   - Persistencia Oracle (INVENTORY_SCHEMA).
+
+5. Cart Service
+
+   - Crear carrito.
+   - Consultar carrito.
+   - Agregar productos.
+   - Modificar cantidades.
+   - Eliminar productos.
+   - Calcular subtotal.
+   - Persistencia MongoDB.
+
+6. Order Service
+
+   - Crear órdenes.
+   - Consultar órdenes.
+   - Checkout.
+   - Coordinación del proceso de compra.
+   - Gestión del estado de las órdenes.
+   - Coordinación de reservas de inventario.
+   - Coordinación del procesamiento de pagos.
+   - Persistencia Oracle (ORDER_SCHEMA).
+
+7. Payment Service
+
+   - Procesamiento de pagos.
+   - Administración del estado de los pagos.
+   - Comunicación con un proveedor de pagos.
+   - Simulación inicial de un proveedor de pagos.
+   - Manejo de pagos aprobados y rechazados.
+   - Manejo de errores y timeouts.
+   - Idempotencia para evitar cobros duplicados.
+   - Preparación para implementar reembolsos.
+   - Persistencia Oracle (PAYMENT_SCHEMA).
+
+8. Notification Service
+
+   - Consumo de eventos publicados en Kafka.
+   - Gestión de notificaciones.
+   - Envío de correos electrónicos.
+   - Notificaciones relacionadas con órdenes y pagos.
+   - Manejo de errores y reintentos.
+   - Prevención de notificaciones duplicadas.
+   - Preparación para otros canales de notificación.
+   - Sin base de datos propia inicialmente.
+
+INFRAESTRUCTURA:
+
+- Oracle.
+- MongoDB.
+- Redis.
+- Kafka.
+- Docker.
+
+Cada microservicio tendrá su propio proyecto Spring Boot,
+su configuración y sus responsabilidades.
+
+PERSISTENCIA:
+
+- Auth Service: esquema Oracle independiente.
+- Product Service: esquema Oracle independiente.
+- Inventory Service: esquema Oracle independiente.
+- Order Service: esquema Oracle independiente.
+- Payment Service: esquema Oracle independiente.
+- Cart Service: MongoDB.
+- Notification Service: sin persistencia propia inicialmente.
+
+Los esquemas Oracle podrán residir inicialmente
+en la misma instancia de Oracle.
+
+Cada microservicio será propietario de sus datos.
+
+No se permitirá el acceso directo a las tablas
+de otro microservicio.
+
+
+==================================================
+3. FASE 1: PREPARACIÓN DEL ENTORNO
+==================================================
+
+- Java 27.
+- Spring Boot.
+- Maven.
+- VS Code.
+- Git.
+- Docker.
+- Configuración de puertos.
+- Configuración de perfiles.
+- Estructura independiente por servicio.
+
+Crear inicialmente:
+
+- api-gateway
+- auth-service
+- product-service
+- inventory-service
+- cart-service
+- order-service
+- payment-service
+- notification-service
+
+Resultado:
+
+Todos los proyectos compilan y pueden ejecutarse
+independientemente.
+
+Los servicios Payment y Notification podrán iniciar
+inicialmente como aplicaciones base.
+
+Sus funcionalidades se implementarán cuando lleguemos
+a las fases correspondientes.
+
+
+==================================================
+4. FASE 2: IMPLEMENTACIÓN DE LOS MICROSERVICIOS
+==================================================
+
+AUTH SERVICE:
+
+- Registro de usuarios.
+- Login y validación de credenciales.
+- Hash seguro de contraseñas.
+- Generación de JWT.
+- Access Tokens.
+- Refresh Tokens.
+- Roles y permisos.
+- Persistencia Oracle.
+- Pruebas de autenticación y autorización.
+
+PRODUCT SERVICE:
+
+- Crear producto.
+- Consultar producto.
+- Actualizar producto.
+- Eliminar producto.
+- Consultar catálogo.
+- Administrar información del producto.
+- Consultar y administrar precios.
+- Conectar con Oracle.
+- Crear DTOs y validaciones.
+- Implementar excepciones.
+
+INVENTORY SERVICE:
+
+- Consultar inventario.
+- Registrar existencias iniciales.
+- Actualizar existencias.
+- Consultar disponibilidad.
+- Reservar inventario.
+- Confirmar reservas.
+- Liberar reservas.
+- Registrar movimientos de inventario.
+- Conectar con Oracle.
+- Implementar operaciones atómicas.
+- Practicar control de concurrencia.
+
+CART SERVICE:
+
+- Crear carrito.
+- Consultar carrito.
+- Agregar productos.
+- Modificar cantidades.
+- Eliminar productos.
+- Calcular subtotal.
+- Conectar con MongoDB.
+- Implementar actualizaciones atómicas.
+
+ORDER SERVICE:
+
+- Crear orden.
+- Consultar orden.
+- Procesar checkout.
+- Administrar estados.
+- Coordinar el proceso de compra.
+- Comunicarse con Inventory Service.
+- Comunicarse con Payment Service.
+- Conectar con Oracle.
+- Validar información recibida de otros servicios.
+
+PAYMENT SERVICE:
+
+- Crear solicitudes de pago.
+- Consultar el estado de un pago.
+- Procesar pagos mediante un proveedor simulado.
+- Simular pagos aprobados.
+- Simular pagos rechazados.
+- Simular fondos insuficientes.
+- Simular timeouts.
+- Simular errores del proveedor.
+- Implementar idempotencia.
+- Registrar transacciones de pago.
+- Conectar con Oracle.
+- Preparar operaciones de cancelación y reembolso.
+
+IMPORTANTE:
+
+Inicialmente no utilizaremos tarjetas reales
+ni procesaremos transacciones financieras reales.
+
+El proveedor de pagos será simulado mediante un componente
+interno de Payment Service.
+
+Posteriormente podremos evaluar una integración
+con un proveedor externo en modo Sandbox.
+
+NOTIFICATION SERVICE:
+
+- Crear la aplicación Spring Boot independiente.
+- Configurar conexión con Kafka.
+- Implementar Kafka Consumers.
+- Consumir eventos de negocio.
+- Preparar el envío de correos electrónicos.
+- Implementar plantillas de notificación.
+- Manejar errores de entrega.
+- Implementar reintentos.
+- Evitar notificaciones duplicadas mediante idempotencia.
+
+Inicialmente no tendrá una base de datos propia.
+
+API GATEWAY:
+
+- Configurar rutas.
+- Enrutar solicitudes.
+- Centralizar entrada.
+- Manejar errores básicos.
+- Aplicar seguridad de entrada.
+- Validar JWT localmente.
+
+
+==================================================
+5. FASE 3: COMUNICACIÓN ENTRE MICROSERVICIOS
+==================================================
+
+COMUNICACIÓN SÍNCRONA:
+
+- REST APIs.
+- RestClient o WebClient.
+- HTTP Status Codes.
+- Timeouts.
+- Manejo de errores.
+- Serialización JSON.
+- DTOs de comunicación.
+- Comunicación entre Auth, Product, Inventory,
+  Cart, Order y Payment según las necesidades del negocio.
+- Comunicación entre Order Service e Inventory Service.
+- Comunicación entre Order Service y Payment Service.
+
+COMUNICACIÓN ASÍNCRONA:
+
+- Introducción a Kafka.
+- Producers.
+- Consumers.
+- Topics.
+- Partitions.
+- Consumer Groups.
+- Offsets.
+- Eventos de negocio.
+- Manejo de mensajes duplicados.
+- Reintentos.
+- Dead Letter Topics.
+- Idempotencia de consumidores.
+
+EVENTOS INICIALES:
+
+- UserRegistered.
+- OrderCreated.
+- InventoryReserved.
+- InventoryReservationFailed.
+- PaymentRequested.
+- PaymentAuthorized.
+- PaymentFailed.
+- PaymentRefunded.
+- OrderConfirmed.
+- OrderCancelled.
+
+NOTIFICATION SERVICE:
+
+Notification Service consumirá los eventos que requieran
+generar una notificación.
+
+Ejemplos:
+
+- UserRegistered:
+  Enviar correo de bienvenida.
+
+- OrderCreated:
+  Enviar confirmación de recepción de la orden.
+
+- PaymentAuthorized:
+  Enviar confirmación del pago.
+
+- PaymentFailed:
+  Enviar notificación de pago rechazado.
+
+- OrderConfirmed:
+  Enviar confirmación de compra.
+
+- OrderCancelled:
+  Enviar aviso de cancelación.
+
+No todos los eventos necesariamente generarán
+una notificación.
+
+Notification Service será responsable únicamente
+de gestionar las notificaciones.
+
+No participará directamente en la lógica de Checkout.
+
+RESULTADO:
+
+Los servicios podrán comunicarse de manera síncrona
+y asíncrona según las necesidades del negocio.
+
+
+==================================================
+6. FASE 4: REDIS Y CACHING
+==================================================
+
+Esta fase es prioritaria porque Redis aparece
+explícitamente en el feedback de Coforge.
+
+TEMAS:
+
+- Redis.
+- Spring Cache.
+- @EnableCaching.
+- @Cacheable.
+- @CachePut.
+- @CacheEvict.
+- CacheManager.
+- TTL.
+- Cache invalidation.
+- Cache consistency.
+- Caché distribuida.
+- Estrategias ante fallos de Redis.
+
+IMPLEMENTACIÓN:
+
+- Product Service consulta Redis.
+- Si no encuentra el producto, consulta Oracle.
+- Guarda el resultado en Redis.
+- Actualiza o invalida caché cuando cambia el producto.
+- Configura expiración.
+- Simula múltiples instancias.
+- Simula Redis no disponible.
+
+RESULTADO:
+
+Reducir consultas repetidas y entender los problemas
+de consistencia de caché en un entorno distribuido.
+
+
+==================================================
+7. FASE 5: JAVA CORE Y CONCURRENCIA
+==================================================
+
+TEMAS:
+
+- Threads.
+- Runnable.
+- ThreadLocal.
+- remove().
+- volatile.
+- synchronized.
+- AtomicInteger.
+- ReentrantLock.
+- Race Conditions.
+- Deadlocks.
+- Thread Safety.
+- ConcurrentHashMap.
+- ExecutorService.
+- ThreadPoolExecutor.
+- CompletableFuture.
+- supplyAsync().
+- thenCombine().
+- allOf().
+- Timeouts y excepciones asíncronas.
+- Virtual Threads.
+
+PRÁCTICA:
+
+- Simular múltiples usuarios.
+- Agregar productos concurrentemente.
+- Evitar actualizaciones inconsistentes.
+- Procesar solicitudes simultáneas.
+- Controlar reservas concurrentes de inventario.
+- Evitar procesamiento duplicado de pagos.
+- Comparar threads tradicionales y virtuales.
+
+Nota: revisar las características disponibles y compatibles
+con la versión de Java utilizada.
+
+
+==================================================
+8. FASE 6: CONSISTENCIA Y RESILIENCIA
+==================================================
+
+TEMAS:
+
+- Distributed Systems.
+- Circuit Breaker.
+- Retry.
+- Timeout.
+- Bulkhead.
+- Fallback.
+- Idempotency.
+- Optimistic Locking.
+- Pessimistic Locking.
+- Saga Pattern.
+- Compensating Transactions.
+- Transactional Outbox.
+- Consistencia eventual.
+- Reintentos de procesamiento.
+- Manejo de fallos parciales.
+
+PRÁCTICA:
+
+Implementar el proceso de Checkout.
+
+FLUJO CONCEPTUAL:
+
+1. El usuario solicita Checkout.
+
+2. Order Service obtiene y valida la información
+   necesaria del carrito.
+
+3. Order Service crea una orden con estado PENDING.
+
+4. Order Service solicita a Inventory Service
+   la reserva de las existencias.
+
+5. Inventory Service verifica disponibilidad
+   y reserva el inventario.
+
+6. Si la reserva falla, Order Service inicia
+   la cancelación de la operación.
+
+7. Si la reserva tiene éxito, Order Service solicita
+   el procesamiento del pago a Payment Service.
+
+8. Payment Service procesa el pago mediante
+   el proveedor simulado.
+
+9. Si el pago es aprobado, Order Service continúa
+   con la confirmación de la compra.
+
+10. Inventory Service confirma la reserva.
+
+11. Order Service actualiza la orden a CONFIRMED.
+
+12. Se publican los eventos correspondientes
+    para que Notification Service envíe las notificaciones.
+
+MANEJO DE FALLOS:
+
+- Si no hay inventario, no se procesa el pago.
+- Si el pago es rechazado, se libera la reserva
+  y se cancela la orden.
+- Si ocurre un timeout durante el pago,
+  se debe determinar el resultado antes de reintentar
+  para evitar un cobro duplicado.
+- Si el pago fue aprobado pero falla un paso posterior,
+  se debe implementar una estrategia de recuperación
+  o compensación, incluyendo un posible reembolso.
+- Si falla la confirmación de inventario,
+  se debe manejar la recuperación del proceso
+  y el estado del pago.
+
+IMPORTANTE:
+
+No asumir que Oracle, MongoDB, Redis y Kafka
+comparten una única transacción ACID.
+
+Utilizar Saga y transacciones compensatorias
+para manejar los procesos distribuidos.
+
+Practicar Transactional Outbox para evitar inconsistencias
+entre la persistencia de los cambios y la publicación
+de eventos.
+
+
+==================================================
+9. FASE 7: MONGODB AVANZADO
+==================================================
+
+TEMAS:
+
+- MongoRepository.
+- CRUD.
+- $set.
+- $inc.
+- updateOne().
+- updateMany().
+- Actualizaciones de arrays.
+- arrayFilters.
+- Operaciones atómicas.
+- Índices simples y compuestos.
+- explain().
+- executionStats.
+- Aggregation Framework.
+- $match.
+- $group.
+- $project.
+- $lookup.
+- $unwind.
+- Documentos embebidos vs referencias.
+- Transacciones.
+
+PRÁCTICA:
+
+Optimizar las operaciones del carrito
+y manejar actualizaciones concurrentes.
+
+
+==================================================
+10. FASE 8: SPRING BOOT AVANZADO
+==================================================
+
+TEMAS:
+
+- @Transactional.
+- Transaction Propagation.
+- REQUIRED.
+- REQUIRES_NEW.
+- NESTED.
+- Spring Proxies.
+- Self-invocation.
+- Rollback.
+- Singleton Beans y concurrencia.
+- Jakarta Bean Validation.
+- Global Exception Handling.
+- Hibernate N+1.
+- MockMvc.
+- Testcontainers.
+- WireMock.
+- Spring Security.
+- JWT.
+- Access Tokens.
+- Refresh Tokens.
+- Roles y permisos.
+- OAuth2 Resource Server.
+- Seguridad entre microservicios.
+
+PRÁCTICA:
+
+Implementar pruebas unitarias y de integración
+para cada microservicio.
+
+Implementar pruebas para autenticación,
+autorización y protección de endpoints.
+
+Probar Payment Service utilizando diferentes
+respuestas del proveedor simulado.
+
+
+==================================================
+11. FASE 9: PERFORMANCE Y TROUBLESHOOTING
+==================================================
+
+TEMAS:
+
+- Diagnóstico de aplicaciones lentas.
+- Thread Dumps.
+- Heap Dumps.
+- Garbage Collection.
+- Memory Leaks.
+- Profiling.
+- Thread Pool Sizing.
+- Database Connection Pool.
+- HikariCP.
+- Little's Law.
+- Throughput.
+- Latency.
+- HTTP 500.
+- Monitoreo.
+- Diagnóstico de problemas en producción.
+
+PRÁCTICA:
+
+Simular fallos de rendimiento en los servicios
+e identificar su origen.
+
+Escenarios adicionales:
+
+- Payment Service responde lentamente.
+- El proveedor de pagos presenta timeouts.
+- Notification Service acumula mensajes pendientes.
+- Los consumidores Kafka procesan eventos lentamente.
+
+
+==================================================
+12. FASE 10: ANGULAR Y FRONTEND
+==================================================
+
+TEMAS:
+
+- Observables.
+- Promises.
+- switchMap.
+- mergeMap.
+- concatMap.
+- exhaustMap.
+- debounceTime.
+- distinctUntilChanged.
+- Memory Leaks.
+- AsyncPipe.
+- takeUntil.
+- takeUntilDestroyed.
+- Change Detection.
+- OnPush.
+- Signals.
+- Paginación.
+- Virtualización.
+- Chrome DevTools.
+- JavaScript Event Loop.
+- XSS.
+- CSRF.
+- CORS.
+- Interceptors.
+- Guards.
+
+PRÁCTICA:
+
+Integrar Angular con API Gateway
+y consumir las APIs de los microservicios.
+
+Implementar:
+
+- Registro.
+- Login.
+- Catálogo.
+- Carrito.
+- Checkout.
+- Visualización de órdenes.
+- Resultado del procesamiento de pagos.
+
+Posteriormente implementar una segunda interfaz
+independiente utilizando React.
+
+
+==================================================
+13. FASE 11: DEVOPS Y KUBERNETES
+==================================================
+
+TEMAS:
+
+- Dockerfile.
+- Docker Compose.
+- Construcción de imágenes.
+- Jenkins.
+- CI/CD.
+- Kubernetes.
+- Pods.
+- Deployments.
+- Services.
+- ConfigMaps.
+- Secrets.
+- Readiness Probes.
+- Liveness Probes.
+- Helm.
+- kubectl logs.
+- kubectl describe.
+- kubectl get.
+
+PRÁCTICA:
+
+Contenerizar los microservicios y desplegarlos
+en un entorno local de Kubernetes.
+
+
+==================================================
+14. FASE 12: ARQUITECTURA Y DISEÑO
+==================================================
+
+TEMAS:
+
+- SOLID.
+- Strategy.
+- Factory.
+- Circuit Breaker.
+- Bulkhead.
+- Saga.
+- Transactional Outbox.
+- API Gateway.
+- Service boundaries.
+- Database per Service.
+- Event-driven Architecture.
+- Domain boundaries.
+- Escalabilidad.
+- Seguridad entre servicios.
+- Idempotencia.
+- Procesamiento de pagos.
+- Integración con proveedores externos.
+- Compensating Transactions.
+
+PRÁCTICA:
+
+Analizar decisiones arquitectónicas y justificar
+por qué cada responsabilidad pertenece a un servicio.
+
+Estudiar las responsabilidades de:
+
+- Auth Service.
+- Product Service.
+- Inventory Service.
+- Cart Service.
+- Order Service.
+- Payment Service.
+- Notification Service.
+- API Gateway.
+
+Comprender especialmente la diferencia entre
+la coordinación del Checkout y el procesamiento del pago.
+
+
+==================================================
+15. FASE 13: HERRAMIENTAS DE IA
+==================================================
+
+TEMAS:
+
+- MCP.
+- MCP Servers.
+- Agents.
+- Tools.
+- Skills.
+- Hooks.
+- Rules.
+- CLAUDE.md.
+- AGENTS.md.
+- Agent Workflows.
+- Validación y seguridad del código generado.
+
+Tema complementario, no prioridad principal.
+
+
+==================================================
+16. ESCENARIOS DE ENTREVISTA
+==================================================
+
+- Aplicación lenta.
+- Redis devuelve información desactualizada.
+- Redis no está disponible.
+- Oracle presenta problemas de conexión.
+- Dos usuarios compran las últimas unidades.
+- Dos solicitudes crean órdenes duplicadas.
+- Kafka entrega eventos duplicados.
+- Un microservicio no responde.
+- Se produce un timeout.
+- Un servicio falla durante el checkout.
+- Se necesita cancelar una orden parcialmente procesada.
+- Se producen problemas de conexión con HikariCP.
+- Se detecta un Deadlock.
+- Se produce un Memory Leak.
+- Aumenta el tráfico de usuarios.
+- Un consumidor Kafka procesa mensajes lentamente.
+- Se producen reservas duplicadas de inventario.
+- Inventory Service no responde durante el checkout.
+- Una reserva de inventario debe ser liberada.
+- Payment Service rechaza un pago.
+- Payment Service responde con timeout.
+- El proveedor de pagos está indisponible.
+- Se recibe una solicitud de pago duplicada.
+- El pago fue aprobado, pero la orden no pudo confirmarse.
+- Se necesita ejecutar un reembolso.
+- Notification Service no puede enviar un correo.
+- Kafka entrega varias veces el mismo evento de notificación.
+- Notification Service acumula mensajes pendientes.
+- Un usuario intenta acceder a una operación sin permisos.
+- Se recibe un JWT expirado o inválido.
+
+
+==================================================
+17. METODOLOGÍA DE TRABAJO
+==================================================
+
+Para cada tema:
+
+1. Explicar brevemente el concepto.
+2. Identificar el problema que resuelve.
+3. Implementar código real.
+4. Compilar con Maven.
+5. Ejecutar el servicio.
+6. Probar los endpoints.
+7. Escribir pruebas.
+8. Simular errores.
+9. Diagnosticar y resolver.
+10. Practicar preguntas de entrevista.
+
+REGLAS:
+
+- No cambiar continuamente la arquitectura.
+- No entregar todas las soluciones desde el principio.
+- Permitir que el estudiante intente resolver los ejercicios.
+- Dar pistas progresivas.
+- Mantener el proyecto como eje central.
+- Incorporar tecnologías progresivamente.
+- No sacrificar comprensión por velocidad.
+- Evitar agregar complejidad antes de necesitarla.
+
+
+==================================================
+18. ENTORNO DISPONIBLE
+==================================================
+
+DOCKER:
+
+ORACLE:
+- Imagen: gvenzl/oracle-free:latest
+- Contenedor: oracle-v23
+- Puerto: 1521
+- Volumen: oracle_data
+- Esquema existente: ecommerce
+- Tablas: customers, products, orders, order_items
+- Cliente: DBeaver
+
+MONGODB:
+- Imagen: mongo:8.0
+- Contenedor: mongodb
+- Puerto: 27017
+- Volumen: mongodb_data
+- Cliente: MongoDB Compass
+- Shell: mongosh (dentro del contenedor)
+
+REDIS:
+- Imagen: redis:8-alpine
+- Contenedor: redis
+- Puerto: 6379
+
+KAFKA:
+- Imagen: apache/kafka:4.1.1
+- Contenedor: kafka
+- Puerto: 9092
+- Modo: KRaft (sin ZooKeeper)
+
+Los contenedores se administran individualmente.
+Los volúmenes permiten conservar los datos.
+
+IMPORTANTE:
+
+El esquema ecommerce existente se utilizará
+para las prácticas de SQL realizadas anteriormente.
+
+Para Shopping Cart se crearán esquemas independientes:
+
+- AUTH_SCHEMA.
+- PRODUCT_SCHEMA.
+- INVENTORY_SCHEMA.
+- ORDER_SCHEMA.
+- PAYMENT_SCHEMA.
+
+Los esquemas estarán en la misma instancia Oracle,
+pero cada microservicio será propietario de sus datos.
+
+MongoDB se utilizará para Cart Service.
+
+Redis se utilizará como caché.
+
+Kafka se utilizará para comunicación asíncrona
+y procesamiento de eventos.
+
+Payment Service utilizará Oracle para persistir
+sus transacciones y estados de pago.
+
+Notification Service utilizará Kafka para consumir
+eventos y gestionar las notificaciones.
+
+Inicialmente Notification Service no tendrá
+una base de datos propia.
+
+El proveedor de pagos será simulado.
+No se utilizarán tarjetas reales ni se procesarán
+transacciones financieras reales.
+
+Docker Compose se incorporará posteriormente,
+cuando lleguemos a la fase de Docker y Kubernetes.
+
+PENDIENTE DE CONFIRMAR:
+
+- Java 27.
+- Maven.
+- Docker.
+- VS Code.
+
+
+==================================================
+19. PRIMER PASO
+==================================================
+
+Comenzar creando los proyectos independientes:
+
+1. auth-service
+2. product-service
+3. inventory-service
+4. cart-service
+5. order-service
+6. payment-service
+7. notification-service
+8. api-gateway
+
+Primero verificar que cada aplicación compile
+y se ejecute por separado.
+
+Después implementar los endpoints iniciales
+y comenzar la comunicación entre servicios.
+
+Las funcionalidades de pagos y notificaciones
+se implementarán progresivamente cuando lleguemos
+a sus respectivas fases.
+
+
+==================================================
+OBJETIVO FINAL
+==================================================
+
+Construir una arquitectura de microservicios funcional,
+comprender sus desafíos técnicos y poder explicar
+las decisiones de diseño, implementación,
+rendimiento, resiliencia, seguridad y consistencia
+durante una entrevista técnica con el cliente de Coforge.
+
+La plataforma deberá permitir practicar un flujo
+de compra completo, incluyendo:
+
+- Autenticación.
+- Catálogo de productos.
+- Inventario.
+- Carrito de compras.
+- Checkout.
+- Procesamiento de pagos simulado.
+- Confirmación de órdenes.
+- Notificaciones mediante eventos Kafka.
+
+El objetivo no es solamente construir una aplicación,
+sino comprender cómo se diseña, implementa,
+prueba y mantiene una solución distribuida.
+==================================================
