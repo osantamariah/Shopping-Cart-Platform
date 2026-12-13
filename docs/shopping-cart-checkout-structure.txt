@@ -36,25 +36,22 @@ Shopping-Cart-Platform/
 │           │   ├── infrastructure/
 │           │   │   └── api-gateway/
 │           │   └── libraries/
-│           └── database/
-│               ├── pom.xml
-│               ├── scripts/
-│               │   └── create_schemas.sql
-│               └── src/main/resources/db/changelog/
-│                   ├── changelog-master.xml
-│                   └── oracle/
-│                       ├── auth-service/
-│                       │   ├── users/users_YYYYMMDDHHmm.xml
-│                       │   ├── roles/roles_YYYYMMDDHHmm.xml
-│                       │   └── ...
-│                       ├── product-service/
-│                       │   └── ...
-│                       ├── inventory-service/
-│                       │   └── ...
-│                       ├── order-service/
-│                       │   └── ...
-│                       └── payment-service/
-│                           └── ...
+│           └── migrations/
+│               ├── oracle/
+│               │   ├── pom.xml
+│               │   ├── scripts/create_schemas.sql
+│               │   └── src/main/resources/db/changelog/
+│               │       ├── changelog-master.xml
+│               │       └── oracle/
+│               │           ├── auth-service/
+│               │           ├── product-service/
+│               │           ├── inventory-service/
+│               │           ├── order-service/
+│               │           └── payment-service/
+│               └── mongodb/
+│                   ├── package.json
+│                   ├── migrate-mongo-config.js
+│                   └── cart-service/
 ├── docker/
 ├── docs/
 └── scripts/
@@ -66,9 +63,9 @@ Maven se utilizará para organizar y construir los proyectos backend mediante un
 
 Los proyectos frontend serán independientes.
 
-El proyecto Maven `database` será independiente de las aplicaciones Spring Boot y centralizará las migraciones Liquibase de Oracle. Un `changelog-master.xml` incluirá directamente los changelogs por tabla; cada tabla tendrá su propio directorio dentro del directorio del servicio. El perfil Maven seleccionará el contexto y Liquibase se conectará con el usuario propietario del esquema que migra.
+El proyecto `migrations/oracle` será un módulo Maven independiente de las aplicaciones Spring Boot y centralizará las migraciones Liquibase de Oracle. Un `changelog-master.xml` incluirá directamente los changelogs por tabla; cada tabla tendrá su propio directorio dentro del directorio del servicio. El perfil Maven seleccionará el contexto y Liquibase se conectará con el usuario propietario del esquema que migra.
 
-Las migraciones MongoDB se mantendrán en el proyecto `cart-service` y se ejecutarán con migrate-mongo. No se centralizarán en el módulo Maven `database`.
+Las migraciones MongoDB se mantendrán en `migrations/mongodb`, separadas del proyecto Spring Boot de Cart Service y del módulo Oracle. Se ejecutarán con migrate-mongo y Node.js.
 
 El directorio libraries se utilizará únicamente cuando exista una necesidad real de compartir componentes, evitando abstracciones prematuras.
 
@@ -241,7 +238,7 @@ Se utilizará para administrar las migraciones de Oracle mediante changelogs XML
 
 **MongoDB migrations**
 
-Se administrarán mediante migrate-mongo, con scripts JavaScript versionados dentro de `api-parent/services/cart-service/`. La ejecución de migraciones será explícita e independiente del arranque del servicio.
+Se administrarán mediante migrate-mongo, con scripts JavaScript versionados en `migrations/mongodb/cart-service/`. La ejecución de migraciones será explícita e independiente del arranque del servicio.
 
 ---
 

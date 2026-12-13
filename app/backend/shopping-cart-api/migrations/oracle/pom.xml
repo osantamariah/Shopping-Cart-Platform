@@ -10,12 +10,12 @@
         <groupId>com.shoppingcart</groupId>
         <artifactId>shopping-cart-api</artifactId>
         <version>1.0.0-SNAPSHOT</version>
-        <relativePath>../pom.xml</relativePath>
+        <relativePath>../../pom.xml</relativePath>
     </parent>
 
-    <artifactId>database</artifactId>
-    <name>shopping-cart-database</name>
-    <description>Shopping Cart Database Migrations</description>
+    <artifactId>oracle-migrations</artifactId>
+    <name>shopping-cart-oracle-migrations</name>
+    <description>Oracle database migrations</description>
 
     <properties>
         <db.host>localhost</db.host>

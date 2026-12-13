@@ -1,0 +1,14 @@
+{
+  "name": "shopping-cart-mongodb-migrations",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MongoDB migrations for Shopping Cart Platform",
+  "scripts": {
+    "migration:create": "migrate-mongo create",
+    "migration:status": "migrate-mongo status",
+    "migration:up": "migrate-mongo up"
+  },
+  "devDependencies": {
+    "migrate-mongo": "14.0.7"
+  }
+}

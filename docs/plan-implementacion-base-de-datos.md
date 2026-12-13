@@ -10,7 +10,7 @@ Docker Compose queda fuera del alcance de esta etapa. Los contenedores actuales 
 
 ### Oracle
 
-- Mantener el módulo Maven `database` como proyecto centralizado de Liquibase para Oracle.
+- Mantener el módulo Maven `migrations/oracle` como proyecto de Liquibase para Oracle, separado de las migraciones MongoDB.
 - Mantener en ese módulo los changelogs Oracle, organizados por servicio.
 - Asignar a cada servicio Oracle su propio usuario/esquema: `AUTH_SERVICE`, `PRODUCT_SERVICE`, `INVENTORY_SERVICE`, `ORDER_SERVICE` y `PAYMENT_SERVICE`.
 - Mantener un único `changelog-master.xml` que incluya directamente los changelogs por tabla de los cinco servicios.
@@ -24,13 +24,13 @@ Docker Compose queda fuera del alcance de esta etapa. Los contenedores actuales 
 ### MongoDB
 
 - Cart Service es propietario de su base MongoDB y de su historial de migraciones.
-- Mantener `migrate-mongo`, su configuración y las migraciones JavaScript versionadas en `api-parent/services/cart-service/`.
-- Ejecutar las migraciones explícitamente desde el proyecto Cart Service; no ejecutarlas automáticamente al iniciar la aplicación.
+- Mantener `migrate-mongo`, su configuración y las migraciones JavaScript versionadas en `migrations/mongodb/`, separadas del módulo Oracle y de la futura aplicación Cart Service.
+- Ejecutar explícitamente las migraciones desde `migrations/mongodb/`; no ejecutarlas automáticamente al iniciar la aplicación.
 - Liquibase no administrará MongoDB.
 
 ## Secuencia de aprovisionamiento y migración de Oracle
 
-1. Conectarse al servicio local `FREEPDB1` con una cuenta administrativa y ejecutar localmente `database/scripts/create_schemas.sql`. Este archivo contiene credenciales de desarrollo y está excluido del repositorio.
+1. Conectarse al servicio local `FREEPDB1` con una cuenta administrativa y ejecutar localmente `migrations/oracle/scripts/create_schemas.sql`. Este archivo contiene credenciales de desarrollo y está excluido del repositorio.
 2. El script crea el usuario de cada servicio. En Oracle, crear el usuario también crea su esquema con el mismo nombre.
 3. Mantener separada la cuenta de inicialización de la cuenta de Liquibase. `SYSTEM` se utiliza únicamente para aprovisionar usuarios/esquemas; Liquibase se conecta como propietario del único esquema que migrará.
 4. Ejecutar el único changelog maestro mediante el perfil del servicio. El perfil selecciona la cuenta propietaria y el contexto para filtrar los changesets. Mantener un historial distinto de Liquibase en cada esquema.
@@ -49,29 +49,39 @@ mvn liquibase:status -Pproduct-service
 Remove-Item Env:DB_PASSWORD
 ```
 
-Ejecutar los comandos desde `app/backend/shopping-cart-api/database`. Para otro esquema, usar la contraseña de su usuario y el perfil correspondiente.
+Ejecutar los comandos desde `app/backend/shopping-cart-api/migrations/oracle`. Para otro esquema, usar la contraseña de su usuario y el perfil correspondiente.
 
 Los cinco usuarios de servicio pueden aprovisionarse juntos, pero las tablas y changesets de cada servicio se implementarán incrementalmente después de revisar su modelo v1. No se necesitan claves foráneas ni permisos entre esquemas.
 
 ## Secuencia de migración de MongoDB
 
-1. Crear la estructura de Cart Service antes de añadir su ejecutor de migraciones. El proyecto puede contener inicialmente solo los archivos de migración, aunque la aplicación Spring Boot todavía no esté implementada.
-2. Configurar `migrate-mongo` dentro del directorio Cart Service y obtener el URI de MongoDB de configuración local no versionada.
+1. Mantener el ejecutor MongoDB separado del proyecto Oracle y de la futura aplicación Spring Boot de Cart Service, bajo `app/backend/shopping-cart-api/migrations/mongodb`.
+2. Instalar `migrate-mongo` en ese directorio y configurar el URI local de MongoDB en `migrate-mongo-config.js`. Mantener fuera del repositorio cualquier credencial o URI de otros entornos.
 3. Añadir una migración inicial para la colección `carts` de la base `shopping_cart` y sus índices aprobados, incluido el índice único de `userId` para mantener un carrito activo por usuario.
 4. Consultar el estado de las migraciones, aplicarlas contra el contenedor MongoDB existente y verificar la colección, los índices y el historial de migraciones.
 5. Mantener los futuros cambios de colecciones, índices y validaciones como nuevas migraciones versionadas. No modificar una migración ya aplicada para representar un cambio nuevo.
+
+Ejecutar los comandos desde `app/backend/shopping-cart-api/migrations/mongodb` y consultar el estado antes de aplicar cambios:
+
+```powershell
+npm install
+npm run migration:status
+npm run migration:up
+```
+
+La configuración selecciona la base `shopping_cart`. `migration:status` solo consulta el historial; `migration:up` aplica los cambios pendientes. La migración inicial crea la colección `carts` al crear su índice único `userId`. No ejecutar un rollback sin revisar su efecto.
 
 ## Alcance inicial y criterios de finalización
 
 El alcance inicial incluye los modelos v1 aprobados de los cinco esquemas Oracle (`AUTH_SERVICE`, `PRODUCT_SERVICE`, `INVENTORY_SERVICE`, `ORDER_SERVICE` y `PAYMENT_SERVICE`) y la base MongoDB `shopping_cart` de Cart Service.
 
-La implementación se hará por incrementos: el changelog maestro Oracle se ejecutará con cada perfil/propietario para aplicar solo los changesets de su contexto; las migraciones MongoDB se ejecutarán desde Cart Service con migrate-mongo. El alcance completo no implica una sola conexión ni una ejecución automática durante el build.
+La implementación se hará por incrementos: el changelog maestro Oracle se ejecutará con cada perfil/propietario para aplicar solo los changesets de su contexto; las migraciones MongoDB, propiedad lógica de Cart Service, se ejecutarán desde `migrations/mongodb` con migrate-mongo. El alcance completo no implica una sola conexión ni una ejecución automática durante el build.
 
 El proyecto de base de datos estará listo para comenzar el desarrollo de aplicaciones cuando:
 
-- El módulo Maven central puede ejecutar y verificar migraciones Liquibase para los cinco esquemas Oracle, usando la cuenta propietaria correspondiente en cada caso.
+- El módulo Maven `migrations/oracle` puede ejecutar y verificar migraciones Liquibase para los cinco esquemas Oracle, usando la cuenta propietaria correspondiente en cada caso.
 - Las responsabilidades del bootstrap Oracle y de las migraciones Liquibase están documentadas y separadas.
-- El flujo `migrate-mongo` de Cart Service está documentado y las migraciones iniciales de la base `shopping_cart` están verificadas contra el contenedor local.
+- El flujo `migrate-mongo` de Cart Service desde `migrations/mongodb` está documentado y las migraciones iniciales de la base `shopping_cart` están verificadas contra el contenedor local.
 - Las migraciones Oracle y MongoDB se han probado contra los contenedores locales y permiten consultar si hay cambios pendientes.
 - No hay contraseñas reales ni credenciales administrativas versionadas.
 - Las compilaciones Maven normales no se conectan inesperadamente a Oracle ni modifican una base de datos.

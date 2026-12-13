@@ -67,11 +67,11 @@ Cart Service utilizará MongoDB de manera independiente.
 
 ### 4. Estrategia de administración y migraciones
 
-Las migraciones de Oracle se administrarán desde el proyecto centralizado:
+Las migraciones de Oracle y MongoDB se administrarán desde proyectos separados bajo:
 
-`app/backend/shopping-cart-api/database/`
+`app/backend/shopping-cart-api/migrations/`
 
-MongoDB seguirá siendo propiedad de Cart Service. Sus migraciones se mantendrán y ejecutarán dentro del proyecto Cart Service.
+MongoDB seguirá siendo propiedad lógica de Cart Service. Su ejecutor y sus scripts de migración se mantendrán en `migrations/mongodb/`, separados de la futura aplicación Spring Boot.
 
 Se utilizarán herramientas distintas para cada motor.
 
@@ -79,7 +79,7 @@ Se utilizarán herramientas distintas para cada motor.
 
 - Liquibase.
 - Maven.
-- Un único proyecto database centralizado para las migraciones Oracle.
+- Un módulo Maven `migrations/oracle` para las migraciones Oracle.
 - Un único `changelog-master.xml` que incluye los changelogs de cada servicio.
 - Changesets organizados por servicio y etiquetados con el contexto correspondiente.
 - Conexión mediante las credenciales del propietario de cada esquema.
@@ -106,7 +106,8 @@ Los cambios de estructura se administrarán mediante changelogs versionados.
 
 - migrate-mongo.
 - Node.js y npm.
-- Scripts JavaScript versionados dentro del proyecto Cart Service.
+- Scripts JavaScript versionados en `migrations/mongodb/cart-service/`.
+- Configuración y dependencias Node.js aisladas en `migrations/mongodb/`.
 - Historial de ejecución administrado por migrate-mongo.
 - Ejecución explícita de migraciones, independiente del arranque de la aplicación.
 
@@ -117,55 +118,28 @@ Migrate-mongo registrará en MongoDB qué migraciones ya se aplicaron; no se req
 
 ```text
 app/backend/shopping-cart-api/
-├── database/                                  # Oracle, Liquibase, Maven
-│   ├── scripts/
-│   │   └── create_schemas.sql                 # Local-only; contains dev credentials
-│   └── src/main/resources/db/changelog/
-│       ├── changelog-master.xml
-│       └── oracle/
-│           ├── auth-service/
-│           │   ├── users/users_YYYYMMDDHHmm.xml
-│           │   ├── roles/roles_YYYYMMDDHHmm.xml
-│           │   ├── user_roles/user_roles_YYYYMMDDHHmm.xml
-│           │   ├── permissions/permissions_YYYYMMDDHHmm.xml
-│           │   ├── role_permissions/role_permissions_YYYYMMDDHHmm.xml
-│           │   └── refresh_tokens/refresh_tokens_YYYYMMDDHHmm.xml
-│           ├── product-service/
-│           │   ├── categories/categories_YYYYMMDDHHmm.xml
-│           │   ├── products/products_YYYYMMDDHHmm.xml
-│           │   └── product_images/product_images_YYYYMMDDHHmm.xml
-│           ├── inventory-service/
-│           │   ├── inventory_stock/inventory_stock_YYYYMMDDHHmm.xml
-│           │   ├── inventory_reservations/inventory_reservations_YYYYMMDDHHmm.xml
-│           │   ├── inventory_reservation_items/inventory_reservation_items_YYYYMMDDHHmm.xml
-│           │   ├── idempotency_keys/idempotency_keys_YYYYMMDDHHmm.xml
-│           │   ├── outbox_events/outbox_events_YYYYMMDDHHmm.xml
-│           │   └── inbox_events/inbox_events_YYYYMMDDHHmm.xml
-│           ├── order-service/
-│           │   ├── orders/orders_YYYYMMDDHHmm.xml
-│           │   ├── order_items/order_items_YYYYMMDDHHmm.xml
-│           │   ├── order_addresses/order_addresses_YYYYMMDDHHmm.xml
-│           │   ├── order_status_history/order_status_history_YYYYMMDDHHmm.xml
-│           │   ├── idempotency_keys/idempotency_keys_YYYYMMDDHHmm.xml
-│           │   ├── outbox_events/outbox_events_YYYYMMDDHHmm.xml
-│           │   └── inbox_events/inbox_events_YYYYMMDDHHmm.xml
-│           └── payment-service/
-│               ├── payments/payments_YYYYMMDDHHmm.xml
-│               ├── payment_transactions/payment_transactions_YYYYMMDDHHmm.xml
-│               ├── idempotency_keys/idempotency_keys_YYYYMMDDHHmm.xml
-│               ├── outbox_events/outbox_events_YYYYMMDDHHmm.xml
-│               └── inbox_events/inbox_events_YYYYMMDDHHmm.xml
-└── api-parent/services/cart-service/           # MongoDB, migrate-mongo
-    ├── package.json
-    ├── migrate-mongo-config.js
-    └── migrations/
+├── migrations/
+│   ├── oracle/                                # Oracle, Liquibase, Maven
+│   │   ├── pom.xml
+│   │   ├── scripts/
+│   │   │   └── create_schemas.sql             # Local-only; contains dev credentials
+│   │   └── src/main/resources/db/changelog/
+│   │       ├── changelog-master.xml
+│   │       └── oracle/
+│   │           └── ...                        # Changelogs organized by service/table
+│   └── mongodb/                               # MongoDB, migrate-mongo, Node.js
+│       ├── package.json
+│       ├── package-lock.json
+│       ├── migrate-mongo-config.js
+│       └── cart-service/
+│           └── YYYYMMDDHHmmss-create-carts-collection-and-index.js
 ```
 
-El script `database/scripts/create_schemas.sql` contiene contraseñas de desarrollo y está excluido de Git. No reutilizar estas credenciales fuera del entorno local.
+El script `migrations/oracle/scripts/create_schemas.sql` contiene contraseñas de desarrollo y está excluido de Git. No reutilizar estas credenciales fuera del entorno local.
 
 El changelog maestro incluye los archivos por tabla en el orden requerido por sus claves foráneas. El nombre sigue `nombre_tabla_YYYYMMDDHHmm.xml`.
 
-La ruta de Cart Service forma parte de la estructura planificada y se creará al preparar el proyecto de ese servicio, aunque su aplicación Spring Boot todavía no esté implementada.
+La aplicación Spring Boot de Cart Service se creará cuando corresponda. Su estructura de migraciones MongoDB es independiente y ya puede mantenerse bajo `migrations/mongodb/`.
 
 El flujo de ejecución de los cambios se describe en [plan-implementacion-base-de-datos.md](./plan-implementacion-base-de-datos.md).
 
@@ -1056,7 +1030,7 @@ No se concederán privilegios DBA ni roles generales innecesarios.
 
 ### 8.3 Responsabilidad de Liquibase
 
-Una vez creados los usuarios/esquemas, el proyecto central `database` ejecutará el changelog maestro con las credenciales del propietario correspondiente y el contexto de ese servicio.
+Una vez creados los usuarios/esquemas, el módulo `migrations/oracle` ejecutará el changelog maestro con las credenciales del propietario correspondiente y el contexto de ese servicio.
 
 Ejemplo:
 

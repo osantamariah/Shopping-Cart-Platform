@@ -13,7 +13,7 @@
 
     <modules>
         <module>api-parent</module>
-        <module>database</module>
+        <module>migrations/oracle</module>
     </modules>
 
 </project>
