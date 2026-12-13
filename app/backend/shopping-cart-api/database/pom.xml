@@ -21,8 +21,6 @@
         <db.host>localhost</db.host>
         <db.port>1521</db.port>
         <db.service>FREEPDB1</db.service>
-        <db.username>SYSTEM</db.username>
-        <db.password>oracle</db.password>
         <liquibase.version>5.0.4</liquibase.version>
         <oracle.jdbc.version>23.26.4.0.0</oracle.jdbc.version>
     </properties>
@@ -52,18 +50,55 @@
                 <groupId>org.liquibase</groupId>
                 <artifactId>liquibase-maven-plugin</artifactId>
                 <version>${liquibase.version}</version>
-
                 <configuration>
                     <searchPath>src/main/resources</searchPath>
                     <changeLogFile>db/changelog/changelog-master.xml</changeLogFile>
                     <url>jdbc:oracle:thin:@//${db.host}:${db.port}/${db.service}</url>
                     <username>${db.username}</username>
-                    <password>${db.password}</password>
+                    <password>${env.DB_PASSWORD}</password>
+                    <contexts>${db.contexts}</contexts>
                     <driver>oracle.jdbc.OracleDriver</driver>
-                    <promptOnNonLocalDatabase>false</promptOnNonLocalDatabase>
                 </configuration>
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>auth-service</id>
+            <properties>
+                <db.username>AUTH_SERVICE</db.username>
+                <db.contexts>auth-service</db.contexts>
+            </properties>
+        </profile>
+        <profile>
+            <id>product-service</id>
+            <properties>
+                <db.username>PRODUCT_SERVICE</db.username>
+                <db.contexts>product-service</db.contexts>
+            </properties>
+        </profile>
+        <profile>
+            <id>inventory-service</id>
+            <properties>
+                <db.username>INVENTORY_SERVICE</db.username>
+                <db.contexts>inventory-service</db.contexts>
+            </properties>
+        </profile>
+        <profile>
+            <id>order-service</id>
+            <properties>
+                <db.username>ORDER_SERVICE</db.username>
+                <db.contexts>order-service</db.contexts>
+            </properties>
+        </profile>
+        <profile>
+            <id>payment-service</id>
+            <properties>
+                <db.username>PAYMENT_SERVICE</db.username>
+                <db.contexts>payment-service</db.contexts>
+            </properties>
+        </profile>
+    </profiles>
 
 </project>

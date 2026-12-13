@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.0.xsd">
+    <changeSet id="create-products" author="shopping-cart" context="product-service">
+        <createTable tableName="PRODUCTS">
+            <column name="ID" type="NUMBER" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" primaryKeyName="PK_PRODUCTS"/>
+            </column>
+            <column name="CATEGORY_ID" type="NUMBER">
+                <constraints nullable="false" foreignKeyName="FK_PRODUCTS_CATEGORY" references="CATEGORIES(ID)"/>
+            </column>
+            <column name="SKU" type="VARCHAR2(100)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="UQ_PRODUCTS_SKU"/>
+            </column>
+            <column name="NAME" type="VARCHAR2(200)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DESCRIPTION" type="CLOB"/>
+            <column name="PRICE" type="NUMBER(12,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CURRENCY" type="CHAR(3)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="STATUS" type="VARCHAR2(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CREATED_AT" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="UPDATED_AT" type="TIMESTAMP"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="check-products-values" author="shopping-cart" context="product-service">
+        <sql dbms="oracle">ALTER TABLE PRODUCTS ADD CONSTRAINT CK_PRODUCTS_PRICE CHECK (PRICE >= 0)</sql>
+        <sql dbms="oracle">ALTER TABLE PRODUCTS ADD CONSTRAINT CK_PRODUCTS_STATUS CHECK (STATUS IN ('DRAFT', 'ACTIVE', 'INACTIVE'))</sql>
+        <rollback>
+            <sql dbms="oracle">ALTER TABLE PRODUCTS DROP CONSTRAINT CK_PRODUCTS_STATUS</sql>
+            <sql dbms="oracle">ALTER TABLE PRODUCTS DROP CONSTRAINT CK_PRODUCTS_PRICE</sql>
+        </rollback>
+    </changeSet>
+    <changeSet id="index-products-category" author="shopping-cart" context="product-service">
+        <createIndex indexName="IX_PRODUCTS_CATEGORY" tableName="PRODUCTS">
+            <column name="CATEGORY_ID"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

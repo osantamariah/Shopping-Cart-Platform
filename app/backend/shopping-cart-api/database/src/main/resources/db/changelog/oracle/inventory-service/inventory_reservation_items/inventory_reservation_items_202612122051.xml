@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.0.xsd">
+    <changeSet id="create-inventory-reservation-items" author="shopping-cart" context="inventory-service">
+        <createTable tableName="INVENTORY_RESERVATION_ITEMS">
+            <column name="ID" type="NUMBER" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" primaryKeyName="PK_INV_RES_ITEMS"/>
+            </column>
+            <column name="RESERVATION_ID" type="NUMBER">
+                <constraints nullable="false" foreignKeyName="FK_INV_RES_ITEMS_RES" references="INVENTORY_RESERVATIONS(ID)"/>
+            </column>
+            <column name="PRODUCT_ID" type="NUMBER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="QUANTITY" type="NUMBER(10)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CREATED_AT" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+    <changeSet id="check-inventory-reservation-item-quantity" author="shopping-cart" context="inventory-service">
+        <sql dbms="oracle">ALTER TABLE INVENTORY_RESERVATION_ITEMS ADD CONSTRAINT CK_INV_RES_ITEMS_QTY CHECK (QUANTITY > 0)</sql>
+        <rollback>
+            <sql dbms="oracle">ALTER TABLE INVENTORY_RESERVATION_ITEMS DROP CONSTRAINT CK_INV_RES_ITEMS_QTY</sql>
+        </rollback>
+    </changeSet>
+    <changeSet id="index-inventory-reservation-items-res" author="shopping-cart" context="inventory-service">
+        <createIndex indexName="IX_INV_RES_ITEMS_RES" tableName="INVENTORY_RESERVATION_ITEMS">
+            <column name="RESERVATION_ID"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

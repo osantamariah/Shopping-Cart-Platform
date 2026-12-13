@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.0.xsd">
+    <changeSet id="create-inventory-stock" author="shopping-cart" context="inventory-service">
+        <createTable tableName="INVENTORY_STOCK">
+            <column name="ID" type="NUMBER" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" primaryKeyName="PK_INVENTORY_STOCK"/>
+            </column>
+            <column name="PRODUCT_ID" type="NUMBER">
+                <constraints nullable="false" unique="true" uniqueConstraintName="UQ_INVENTORY_STOCK_PRODUCT"/>
+            </column>
+            <column name="QUANTITY_ON_HAND" type="NUMBER(10)" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="QUANTITY_RESERVED" type="NUMBER(10)" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSION" type="NUMBER(10)" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CREATED_AT" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="UPDATED_AT" type="TIMESTAMP"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="check-inventory-stock-quantities" author="shopping-cart" context="inventory-service">
+        <sql dbms="oracle">ALTER TABLE INVENTORY_STOCK ADD CONSTRAINT CK_STOCK_ON_HAND CHECK (QUANTITY_ON_HAND >= 0)</sql>
+        <sql dbms="oracle">ALTER TABLE INVENTORY_STOCK ADD CONSTRAINT CK_STOCK_RESERVED CHECK (QUANTITY_RESERVED >= 0)</sql>
+        <sql dbms="oracle">ALTER TABLE INVENTORY_STOCK ADD CONSTRAINT CK_STOCK_AVAILABLE CHECK (QUANTITY_RESERVED &lt;= QUANTITY_ON_HAND)</sql>
+        <rollback>
+            <sql dbms="oracle">ALTER TABLE INVENTORY_STOCK DROP CONSTRAINT CK_STOCK_AVAILABLE</sql>
+            <sql dbms="oracle">ALTER TABLE INVENTORY_STOCK DROP CONSTRAINT CK_STOCK_RESERVED</sql>
+            <sql dbms="oracle">ALTER TABLE INVENTORY_STOCK DROP CONSTRAINT CK_STOCK_ON_HAND</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

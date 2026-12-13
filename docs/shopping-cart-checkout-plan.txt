@@ -50,7 +50,7 @@ MICROSERVICIOS:
    - Generación de JWT (Access Token).
    - Renovación de tokens (Refresh Token).
    - Expiración y revocación de tokens.
-   - Persistencia Oracle (AUTH_SCHEMA).
+   - Persistencia Oracle (AUTH_SERVICE).
 
 3. Product Service
 
@@ -58,7 +58,7 @@ MICROSERVICIOS:
    - Gestión del catálogo.
    - Consulta de precios.
    - Estado de los productos.
-   - Persistencia Oracle (PRODUCT_SCHEMA).
+   - Persistencia Oracle (PRODUCT_SERVICE).
 
 4. Inventory Service
 
@@ -69,7 +69,7 @@ MICROSERVICIOS:
    - Confirmación de reservas.
    - Liberación de reservas.
    - Registro de movimientos de inventario.
-   - Persistencia Oracle (INVENTORY_SCHEMA).
+   - Persistencia Oracle (INVENTORY_SERVICE).
 
 5. Cart Service
 
@@ -90,7 +90,7 @@ MICROSERVICIOS:
    - Gestión del estado de las órdenes.
    - Coordinación de reservas de inventario.
    - Coordinación del procesamiento de pagos.
-   - Persistencia Oracle (ORDER_SCHEMA).
+   - Persistencia Oracle (ORDER_SERVICE).
 
 7. Payment Service
 
@@ -102,7 +102,7 @@ MICROSERVICIOS:
    - Manejo de errores y timeouts.
    - Idempotencia para evitar cobros duplicados.
    - Preparación para implementar reembolsos.
-   - Persistencia Oracle (PAYMENT_SCHEMA).
+   - Persistencia Oracle (PAYMENT_SERVICE).
 
 8. Notification Service
 
@@ -914,11 +914,11 @@ para las prácticas de SQL realizadas anteriormente.
 
 Para Shopping Cart se crearán esquemas independientes:
 
-- AUTH_SCHEMA.
-- PRODUCT_SCHEMA.
-- INVENTORY_SCHEMA.
-- ORDER_SCHEMA.
-- PAYMENT_SCHEMA.
+- AUTH_SERVICE.
+- PRODUCT_SERVICE.
+- INVENTORY_SERVICE.
+- ORDER_SERVICE.
+- PAYMENT_SERVICE.
 
 Los esquemas estarán en la misma instancia Oracle,
 pero cada microservicio será propietario de sus datos.

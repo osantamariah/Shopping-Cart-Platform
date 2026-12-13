@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.0.xsd">
+    <changeSet id="create-payment-transactions" author="shopping-cart" context="payment-service">
+        <createTable tableName="PAYMENT_TRANSACTIONS">
+            <column name="ID" type="NUMBER" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" primaryKeyName="PK_PAYMENT_TRANSACTIONS"/>
+            </column>
+            <column name="PAYMENT_ID" type="NUMBER">
+                <constraints nullable="false" foreignKeyName="FK_PAYMENT_TRANSACTIONS_PAYMENT" references="PAYMENTS(ID)"/>
+            </column>
+            <column name="TRANSACTION_TYPE" type="VARCHAR2(30)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="STATUS" type="VARCHAR2(30)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="AMOUNT" type="NUMBER(12,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CURRENCY" type="CHAR(3)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="PROVIDER_TRANSACTION_ID" type="VARCHAR2(255)"/>
+            <column name="PROVIDER_RESPONSE_CODE" type="VARCHAR2(100)"/>
+            <column name="FAILURE_REASON" type="VARCHAR2(1000)"/>
+            <column name="CREATED_AT" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="UPDATED_AT" type="TIMESTAMP"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="check-payment-transaction-values" author="shopping-cart" context="payment-service">
+        <sql dbms="oracle">ALTER TABLE PAYMENT_TRANSACTIONS ADD CONSTRAINT CK_PAYMENT_TXN_TYPE CHECK (TRANSACTION_TYPE IN ('AUTHORIZATION', 'CAPTURE', 'VOID', 'REFUND'))</sql>
+        <sql dbms="oracle">ALTER TABLE PAYMENT_TRANSACTIONS ADD CONSTRAINT CK_PAYMENT_TXN_AMOUNT CHECK (AMOUNT >= 0)</sql>
+        <rollback>
+            <sql dbms="oracle">ALTER TABLE PAYMENT_TRANSACTIONS DROP CONSTRAINT CK_PAYMENT_TXN_AMOUNT</sql>
+            <sql dbms="oracle">ALTER TABLE PAYMENT_TRANSACTIONS DROP CONSTRAINT CK_PAYMENT_TXN_TYPE</sql>
+        </rollback>
+    </changeSet>
+    <changeSet id="index-payment-transactions-payment" author="shopping-cart" context="payment-service">
+        <createIndex indexName="IX_PAYMENT_TXNS_PAYMENT" tableName="PAYMENT_TRANSACTIONS">
+            <column name="PAYMENT_ID"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

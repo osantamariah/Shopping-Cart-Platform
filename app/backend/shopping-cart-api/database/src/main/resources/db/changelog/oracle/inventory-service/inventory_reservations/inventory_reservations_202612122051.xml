@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.0.xsd">
+    <changeSet id="create-inventory-reservations" author="shopping-cart" context="inventory-service">
+        <createTable tableName="INVENTORY_RESERVATIONS">
+            <column name="ID" type="NUMBER" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" primaryKeyName="PK_INVENTORY_RESERVATIONS"/>
+            </column>
+            <column name="ORDER_ID" type="NUMBER">
+                <constraints unique="true" uniqueConstraintName="UQ_INVENTORY_RES_ORDER"/>
+            </column>
+            <column name="STATUS" type="VARCHAR2(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="EXPIRES_AT" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CREATED_AT" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="UPDATED_AT" type="TIMESTAMP"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="check-inventory-reservation-status" author="shopping-cart" context="inventory-service">
+        <sql dbms="oracle">ALTER TABLE INVENTORY_RESERVATIONS ADD CONSTRAINT CK_INVENTORY_RES_STATUS CHECK (STATUS IN ('PENDING', 'CONFIRMED', 'RELEASED', 'EXPIRED'))</sql>
+        <rollback>
+            <sql dbms="oracle">ALTER TABLE INVENTORY_RESERVATIONS DROP CONSTRAINT CK_INVENTORY_RES_STATUS</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

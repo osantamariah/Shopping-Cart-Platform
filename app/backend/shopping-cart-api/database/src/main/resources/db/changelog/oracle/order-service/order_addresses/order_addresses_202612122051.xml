@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.0.xsd">
+    <changeSet id="create-order-addresses" author="shopping-cart" context="order-service">
+        <createTable tableName="ORDER_ADDRESSES">
+            <column name="ID" type="NUMBER" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" primaryKeyName="PK_ORDER_ADDRESSES"/>
+            </column>
+            <column name="ORDER_ID" type="NUMBER">
+                <constraints nullable="false" foreignKeyName="FK_ORDER_ADDRESSES_ORDER" references="ORDERS(ID)"/>
+            </column>
+            <column name="ADDRESS_TYPE" type="VARCHAR2(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="RECIPIENT_NAME" type="VARCHAR2(200)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="PHONE" type="VARCHAR2(30)"/>
+            <column name="ADDRESS_LINE_1" type="VARCHAR2(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ADDRESS_LINE_2" type="VARCHAR2(255)"/>
+            <column name="CITY" type="VARCHAR2(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="STATE" type="VARCHAR2(100)"/>
+            <column name="POSTAL_CODE" type="VARCHAR2(30)"/>
+            <column name="COUNTRY" type="VARCHAR2(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CREATED_AT" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+    <changeSet id="unique-order-address-type" author="shopping-cart" context="order-service">
+        <addUniqueConstraint tableName="ORDER_ADDRESSES" columnNames="ORDER_ID, ADDRESS_TYPE"
+                             constraintName="UQ_ORDER_ADDRESS_TYPE"/>
+    </changeSet>
+    <changeSet id="check-order-address-type" author="shopping-cart" context="order-service">
+        <sql dbms="oracle">ALTER TABLE ORDER_ADDRESSES ADD CONSTRAINT CK_ORDER_ADDRESS_TYPE CHECK (ADDRESS_TYPE IN ('SHIPPING', 'BILLING'))</sql>
+        <rollback>
+            <sql dbms="oracle">ALTER TABLE ORDER_ADDRESSES DROP CONSTRAINT CK_ORDER_ADDRESS_TYPE</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.0.xsd">
+    <changeSet id="create-refresh-tokens" author="shopping-cart" context="auth-service">
+        <createTable tableName="REFRESH_TOKENS">
+            <column name="ID" type="NUMBER" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" primaryKeyName="PK_REFRESH_TOKENS"/>
+            </column>
+            <column name="USER_ID" type="NUMBER">
+                <constraints nullable="false" foreignKeyName="FK_REFRESH_TOKENS_USER" references="USERS(ID)"/>
+            </column>
+            <column name="TOKEN_HASH" type="VARCHAR2(255)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="UQ_REFRESH_TOKEN_HASH"/>
+            </column>
+            <column name="EXPIRES_AT" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REVOKED_AT" type="TIMESTAMP"/>
+            <column name="CREATED_AT" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="LAST_USED_AT" type="TIMESTAMP"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="index-refresh-tokens-user" author="shopping-cart" context="auth-service">
+        <createIndex indexName="IX_REFRESH_TOKENS_USER" tableName="REFRESH_TOKENS">
+            <column name="USER_ID"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

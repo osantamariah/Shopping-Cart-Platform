@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.0.xsd">
+    <changeSet id="create-order-inbox-events" author="shopping-cart" context="order-service">
+        <createTable tableName="INBOX_EVENTS">
+            <column name="ID" type="NUMBER" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" primaryKeyName="PK_INBOX_EVENTS"/>
+            </column>
+            <column name="EVENT_ID" type="VARCHAR2(36)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="UQ_INBOX_EVENTS_EVENT"/>
+            </column>
+            <column name="EVENT_TYPE" type="VARCHAR2(150)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="RECEIVED_AT" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="PROCESSED_AT" type="TIMESTAMP"/>
+            <column name="STATUS" type="VARCHAR2(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ERROR_MESSAGE" type="VARCHAR2(2000)"/>
+        </createTable>
+    </changeSet>
+</databaseChangeLog>

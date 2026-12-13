@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.0.xsd">
+    <changeSet id="create-inventory-outbox-events" author="shopping-cart" context="inventory-service">
+        <createTable tableName="OUTBOX_EVENTS">
+            <column name="ID" type="NUMBER" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" primaryKeyName="PK_OUTBOX_EVENTS"/>
+            </column>
+            <column name="EVENT_ID" type="VARCHAR2(36)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="UQ_OUTBOX_EVENTS_EVENT"/>
+            </column>
+            <column name="AGGREGATE_TYPE" type="VARCHAR2(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="AGGREGATE_ID" type="NUMBER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="EVENT_TYPE" type="VARCHAR2(150)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="PAYLOAD" type="CLOB">
+                <constraints nullable="false"/>
+            </column>
+            <column name="STATUS" type="VARCHAR2(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CREATED_AT" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="PUBLISHED_AT" type="TIMESTAMP"/>
+            <column name="RETRY_COUNT" type="NUMBER(5)" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="LAST_ERROR" type="VARCHAR2(2000)"/>
+        </createTable>
+    </changeSet>
+</databaseChangeLog>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.0.xsd">
+    <changeSet id="create-product-images" author="shopping-cart" context="product-service">
+        <createTable tableName="PRODUCT_IMAGES">
+            <column name="ID" type="NUMBER" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" primaryKeyName="PK_PRODUCT_IMAGES"/>
+            </column>
+            <column name="PRODUCT_ID" type="NUMBER">
+                <constraints nullable="false" foreignKeyName="FK_PRODUCT_IMAGES_PRODUCT" references="PRODUCTS(ID)"/>
+            </column>
+            <column name="IMAGE_URL" type="VARCHAR2(1000)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ALT_TEXT" type="VARCHAR2(255)"/>
+            <column name="DISPLAY_ORDER" type="NUMBER(5)" defaultValueNumeric="1">
+                <constraints nullable="false"/>
+            </column>
+            <column name="IS_PRIMARY" type="NUMBER(1)" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CREATED_AT" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+    <changeSet id="check-product-images-primary" author="shopping-cart" context="product-service">
+        <sql dbms="oracle">ALTER TABLE PRODUCT_IMAGES ADD CONSTRAINT CK_PRODUCT_IMAGES_PRIMARY CHECK (IS_PRIMARY IN (0, 1))</sql>
+        <rollback>
+            <sql dbms="oracle">ALTER TABLE PRODUCT_IMAGES DROP CONSTRAINT CK_PRODUCT_IMAGES_PRIMARY</sql>
+        </rollback>
+    </changeSet>
+    <changeSet id="index-product-images-product" author="shopping-cart" context="product-service">
+        <createIndex indexName="IX_PRODUCT_IMAGES_PRODUCT" tableName="PRODUCT_IMAGES">
+            <column name="PRODUCT_ID"/>
+        </createIndex>
+    </changeSet>
+    <changeSet id="unique-primary-product-image" author="shopping-cart" context="product-service">
+        <sql dbms="oracle"><![CDATA[
+            CREATE UNIQUE INDEX UX_PRODUCT_IMAGES_PRIMARY
+            ON PRODUCT_IMAGES (CASE WHEN IS_PRIMARY = 1 THEN PRODUCT_ID END)
+        ]]></sql>
+        <rollback>
+            <dropIndex indexName="UX_PRODUCT_IMAGES_PRIMARY" tableName="PRODUCT_IMAGES"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

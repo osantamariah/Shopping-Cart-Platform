@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.0.xsd">
+    <changeSet id="create-order-items" author="shopping-cart" context="order-service">
+        <createTable tableName="ORDER_ITEMS">
+            <column name="ID" type="NUMBER" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" primaryKeyName="PK_ORDER_ITEMS"/>
+            </column>
+            <column name="ORDER_ID" type="NUMBER">
+                <constraints nullable="false" foreignKeyName="FK_ORDER_ITEMS_ORDER" references="ORDERS(ID)"/>
+            </column>
+            <column name="PRODUCT_ID" type="NUMBER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="SKU" type="VARCHAR2(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="PRODUCT_NAME" type="VARCHAR2(200)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="QUANTITY" type="NUMBER(10)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="UNIT_PRICE" type="NUMBER(12,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="LINE_TOTAL" type="NUMBER(12,2)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+    <changeSet id="check-order-items-values" author="shopping-cart" context="order-service">
+        <sql dbms="oracle">ALTER TABLE ORDER_ITEMS ADD CONSTRAINT CK_ORDER_ITEMS_QTY CHECK (QUANTITY > 0)</sql>
+        <sql dbms="oracle">ALTER TABLE ORDER_ITEMS ADD CONSTRAINT CK_ORDER_ITEMS_PRICE CHECK (UNIT_PRICE >= 0 AND LINE_TOTAL >= 0)</sql>
+        <rollback>
+            <sql dbms="oracle">ALTER TABLE ORDER_ITEMS DROP CONSTRAINT CK_ORDER_ITEMS_PRICE</sql>
+            <sql dbms="oracle">ALTER TABLE ORDER_ITEMS DROP CONSTRAINT CK_ORDER_ITEMS_QTY</sql>
+        </rollback>
+    </changeSet>
+    <changeSet id="index-order-items-order" author="shopping-cart" context="order-service">
+        <createIndex indexName="IX_ORDER_ITEMS_ORDER" tableName="ORDER_ITEMS">
+            <column name="ORDER_ID"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>
