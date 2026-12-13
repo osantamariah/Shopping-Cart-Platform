@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.0.xsd">
+    <changeSet id="seed-product-categories" author="shopping-cart" context="product-service">
+        <sql dbms="oracle" splitStatements="false"><![CDATA[
+BEGIN
+    DBMS_SESSION.SET_IDENTIFIER('SYSTEM:dev-seed');
+    DBMS_APPLICATION_INFO.SET_ACTION('DEV_SEED');
+END;
+        ]]></sql>
+        <sql dbms="oracle" splitStatements="false"><![CDATA[
+MERGE INTO CATEGORIES target
+USING (
+    SELECT category_data.NAME, category_data.SLUG, category_data.DESCRIPTION, SYSTIMESTAMP CREATED_AT
+    FROM (
+        SELECT 'Electronics' NAME, 'electronics' SLUG, 'Everyday electronics and accessories.' DESCRIPTION FROM DUAL
+        UNION ALL SELECT 'Home and Office', 'home-office', 'Practical goods for home and workspace.' FROM DUAL
+        UNION ALL SELECT 'Kitchen and Dining', 'kitchen-dining', 'Kitchen tools and dining essentials.' FROM DUAL
+        UNION ALL SELECT 'Sports and Outdoors', 'sports-outdoors', 'Equipment for exercise and outdoor activities.' FROM DUAL
+        UNION ALL SELECT 'Books and Stationery', 'books-stationery', 'Books, notebooks, and writing supplies.' FROM DUAL
+        UNION ALL SELECT 'Toys and Games', 'toys-games', 'Toys, puzzles, and tabletop games.' FROM DUAL
+        UNION ALL SELECT 'Apparel and Accessories', 'apparel-accessories', 'Everyday clothing and accessories.' FROM DUAL
+        UNION ALL SELECT 'Personal Care', 'personal-care', 'Personal care and travel essentials.' FROM DUAL
+    ) category_data
+) seed_row
+ON (target.SLUG = seed_row.SLUG)
+WHEN NOT MATCHED THEN
+    INSERT (NAME, SLUG, DESCRIPTION, ACTIVE, CREATED_AT, UPDATED_AT)
+    VALUES (seed_row.NAME, seed_row.SLUG, seed_row.DESCRIPTION, 1, seed_row.CREATED_AT, seed_row.CREATED_AT)
+        ]]></sql>
+        <sql dbms="oracle" splitStatements="false"><![CDATA[
+BEGIN
+    DBMS_SESSION.CLEAR_IDENTIFIER;
+    DBMS_APPLICATION_INFO.SET_ACTION(NULL);
+END;
+        ]]></sql>
+    </changeSet>
+    <changeSet id="seed-product-catalog" author="shopping-cart" context="product-service">
+        <sql dbms="oracle" splitStatements="false"><![CDATA[
+BEGIN
+    DBMS_SESSION.SET_IDENTIFIER('SYSTEM:dev-seed');
+    DBMS_APPLICATION_INFO.SET_ACTION('DEV_SEED');
+END;
+        ]]></sql>
+        <sql dbms="oracle" splitStatements="false"><![CDATA[
+INSERT INTO PRODUCTS (
+    ID, CATEGORY_ID, SKU, NAME, DESCRIPTION, PRICE, CURRENCY, STATUS, CREATED_AT, UPDATED_AT
+)
+SELECT seed.ID, category.ID, seed.SKU, seed.NAME, seed.DESCRIPTION,
+       seed.PRICE, 'USD', seed.STATUS, seed_time.CREATED_AT, seed_time.CREATED_AT
+FROM (
+    SELECT 2001 ID, 'ELC-001' SKU, 'electronics' CATEGORY_SLUG, 'Wireless Mouse' NAME, 'Wireless optical mouse with adjustable sensitivity.' DESCRIPTION, 24.99 PRICE, 'ACTIVE' STATUS FROM DUAL
+    UNION ALL SELECT 2002, 'ELC-002', 'electronics', 'USB-C Hub', 'Compact multiport hub for USB-C devices.', 39.99, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2003, 'ELC-003', 'electronics', 'Noise-Isolating Headphones', 'Over-ear headphones for work and travel.', 79.99, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2004, 'ELC-004', 'electronics', 'Portable SSD 1TB', 'Portable solid-state drive with 1 TB capacity.', 99.99, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2005, 'ELC-005', 'electronics', 'Desk Microphone', 'USB microphone for calls and home recording.', 49.99, 'INACTIVE' FROM DUAL
+    UNION ALL SELECT 2006, 'HOM-001', 'home-office', 'Adjustable Desk Lamp', 'LED desk lamp with adjustable brightness.', 32.50, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2007, 'HOM-002', 'home-office', 'Ergonomic Chair Cushion', 'Supportive cushion for a desk chair.', 45.00, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2008, 'HOM-003', 'home-office', 'Monitor Stand', 'Raised monitor stand with a storage shelf.', 28.00, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2009, 'HOM-004', 'home-office', 'Cable Organizer Set', 'Reusable clips and ties for desk cables.', 12.99, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2010, 'HOM-005', 'home-office', 'Compact Filing Cabinet', 'Small cabinet for home-office documents.', 89.00, 'DRAFT' FROM DUAL
+    UNION ALL SELECT 2011, 'KIT-001', 'kitchen-dining', 'Stainless Steel Bottle', 'Reusable insulated stainless-steel bottle.', 18.95, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2012, 'KIT-002', 'kitchen-dining', 'Ceramic Bakeware Set', 'Three-piece ceramic bakeware set.', 42.00, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2013, 'KIT-003', 'kitchen-dining', 'Digital Kitchen Scale', 'Digital scale with a clear LCD display.', 16.50, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2014, 'KIT-004', 'kitchen-dining', 'Glass Food Containers', 'Set of reusable glass food containers.', 25.99, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2015, 'KIT-005', 'kitchen-dining', 'Electric Milk Frother', 'Handheld electric frother for hot and cold drinks.', 21.99, 'INACTIVE' FROM DUAL
+    UNION ALL SELECT 2016, 'SPO-001', 'sports-outdoors', 'Yoga Mat', 'Non-slip exercise mat for home workouts.', 29.99, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2017, 'SPO-002', 'sports-outdoors', 'Resistance Bands', 'Set of resistance bands with varied tension.', 14.99, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2018, 'SPO-003', 'sports-outdoors', 'Running Belt', 'Lightweight belt for carrying small essentials.', 19.50, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2019, 'SPO-004', 'sports-outdoors', 'Collapsible Hiking Poles', 'Adjustable collapsible poles for hiking.', 54.99, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2020, 'SPO-005', 'sports-outdoors', 'Hydration Pack', 'Lightweight pack with a refillable water bladder.', 39.99, 'INACTIVE' FROM DUAL
+    UNION ALL SELECT 2021, 'BOO-001', 'books-stationery', 'Weekly Planner', 'Undated weekly planner with a durable cover.', 14.95, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2022, 'BOO-002', 'books-stationery', 'Dot Grid Notebook', 'Hardcover notebook with dot-grid pages.', 9.99, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2023, 'BOO-003', 'books-stationery', 'Hardcover Sketchbook', 'Sketchbook with heavyweight blank pages.', 18.99, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2024, 'BOO-004', 'books-stationery', 'Gel Pen Set', 'Set of smooth-writing gel pens.', 11.50, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2025, 'BOO-005', 'books-stationery', 'Desk Calendar', 'Compact desk calendar for daily planning.', 12.00, 'DRAFT' FROM DUAL
+    UNION ALL SELECT 2026, 'TOY-001', 'toys-games', 'Wooden Building Blocks', 'Set of colorful wooden building blocks.', 34.99, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2027, 'TOY-002', 'toys-games', 'Cooperative Card Game', 'Family card game designed for cooperative play.', 17.99, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2028, 'TOY-003', 'toys-games', 'Model Painting Kit', 'Starter kit with a small model and paint set.', 26.99, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2029, 'TOY-004', 'toys-games', 'Landscape Puzzle', 'Jigsaw puzzle with 1,000 pieces.', 21.50, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2030, 'TOY-005', 'toys-games', 'Remote Control Car', 'Rechargeable remote-control car for indoor use.', 44.99, 'INACTIVE' FROM DUAL
+    UNION ALL SELECT 2031, 'APP-001', 'apparel-accessories', 'Cotton T-Shirt', 'Everyday cotton T-shirt in a neutral color.', 19.99, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2032, 'APP-002', 'apparel-accessories', 'Fleece Hoodie', 'Soft fleece hoodie for casual wear.', 49.99, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2033, 'APP-003', 'apparel-accessories', 'Canvas Tote Bag', 'Reusable canvas tote bag with reinforced handles.', 15.00, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2034, 'APP-004', 'apparel-accessories', 'Knit Beanie', 'Warm knit beanie for cool weather.', 16.99, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2035, 'APP-005', 'apparel-accessories', 'Lightweight Rain Jacket', 'Packable rain jacket for everyday use.', 69.99, 'DRAFT' FROM DUAL
+    UNION ALL SELECT 2036, 'PER-001', 'personal-care', 'Refillable Soap Dispenser', 'Refillable pump dispenser for hand soap.', 13.99, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2037, 'PER-002', 'personal-care', 'Cotton Towel Set', 'Set of soft cotton hand towels.', 29.99, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2038, 'PER-003', 'personal-care', 'Travel Toiletry Kit', 'Compact travel kit with reusable containers.', 18.50, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2039, 'PER-004', 'personal-care', 'Gentle Skin Care Set', 'Basic fragrance-free skin care set.', 35.99, 'ACTIVE' FROM DUAL
+    UNION ALL SELECT 2040, 'PER-005', 'personal-care', 'Bamboo Hair Brush', 'Bamboo brush with rounded bristles.', 12.99, 'DRAFT' FROM DUAL
+) seed
+JOIN CATEGORIES category ON category.SLUG = seed.CATEGORY_SLUG
+CROSS JOIN (SELECT SYSTIMESTAMP CREATED_AT FROM DUAL) seed_time
+WHERE NOT EXISTS (
+    SELECT 1 FROM PRODUCTS existing WHERE existing.SKU = seed.SKU
+)
+        ]]></sql>
+        <sql dbms="oracle" splitStatements="false"><![CDATA[
+ALTER TABLE PRODUCTS MODIFY ID GENERATED BY DEFAULT AS IDENTITY (START WITH LIMIT VALUE)
+        ]]></sql>
+        <sql dbms="oracle" splitStatements="false"><![CDATA[
+BEGIN
+    DBMS_SESSION.CLEAR_IDENTIFIER;
+    DBMS_APPLICATION_INFO.SET_ACTION(NULL);
+END;
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

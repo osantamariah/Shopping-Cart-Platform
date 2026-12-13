@@ -28,3 +28,7 @@ replay_pid*
 
 # Local Oracle bootstrap contains development credentials
 /app/backend/shopping-cart-api/migrations/oracle/scripts/create_schemas.sql
+/app/backend/shopping-cart-api/migrations/oracle/scripts/dev-db-passwords.local.ps1
+
+# Local demo user credentials
+/docs/seed-users.local.md

@@ -19,7 +19,7 @@ El diseño se realizará antes de implementar las migraciones.
 
 El modelo de persistencia cubrirá las necesidades del dominio, aunque algunas funcionalidades no se implementen inicialmente en Angular o React.
 
-Los datos iniciales (seeds) se definirán posteriormente.
+La estrategia y el conjunto propuesto de seeds de desarrollo se describen en la sección 11. Las contraseñas de las cuentas locales no se guardarán en documentación versionada.
 
 ---
 
@@ -202,7 +202,9 @@ Roles iniciales definidos:
 - CUSTOMER
 - ADMIN
 
-ADMIN tendrá todos los permisos de CUSTOMER y los permisos administrativos adicionales.
+`CUSTOMER` solo podrá leer y modificar sus propios datos y recursos, además de consultar el catálogo activo. `ADMIN` tendrá todos los permisos de CUSTOMER y permisos administrativos globales adicionales.
+
+ADMIN operará siempre con su propia identidad. Podrá consultar y administrar recursos de otros usuarios cuando el permiso lo autorice, pero no podrá suplantar su identidad ni emitir acciones como si fuera el usuario afectado. Las transiciones de órdenes, reservas y pagos seguirán las reglas del dominio incluso para ADMIN. Las acciones administrativas deberán registrar al usuario ADMIN como actor donde exista historial; los cambios sin auditoría suficiente deberán definirla antes de implementarse.
 
 ### 5.1.3 USER_ROLES
 
@@ -237,23 +239,44 @@ En el contexto de Spring Security, estos permisos serán utilizados como authori
 | CREATED_AT | TIMESTAMP | NOT NULL | Fecha de creación. |
 | UPDATED_AT | TIMESTAMP | NULL | Fecha de modificación. |
 
-Ejemplos de códigos:
+El catálogo inicial y la asignación a roles serán:
 
-- PRODUCT_READ
-- PRODUCT_CREATE
-- PRODUCT_UPDATE
-- INVENTORY_READ
-- INVENTORY_UPDATE
-- CART_READ_OWN
-- CART_MANAGE_OWN
-- ORDER_CREATE
-- ORDER_READ_OWN
-- ORDER_READ_ALL
-- PAYMENT_CREATE
-- PAYMENT_READ_OWN
-- PAYMENT_READ_ALL
+| Código | Descripción | CUSTOMER | ADMIN |
+|---|---|---:|---:|
+| USER_READ_OWN | Consultar el propio perfil. | Sí | Sí |
+| USER_UPDATE_OWN | Actualizar campos permitidos del propio perfil. | Sí | Sí |
+| USER_CREATE | Crear cuentas desde operaciones administrativas. | No | Sí |
+| USER_READ_ALL | Consultar perfiles de cualquier usuario. | No | Sí |
+| USER_UPDATE_ALL | Actualizar campos permitidos de cualquier usuario. | No | Sí |
+| USER_STATUS_MANAGE | Activar, desactivar o bloquear cuentas. | No | Sí |
+| USER_ROLE_ASSIGN | Asignar roles a otros usuarios. | No | Sí |
+| CATEGORY_READ | Consultar categorías disponibles para clientes. | Sí | Sí |
+| CATEGORY_READ_ALL | Consultar todas las categorías, incluidas inactivas. | No | Sí |
+| CATEGORY_CREATE | Crear categorías. | No | Sí |
+| CATEGORY_UPDATE | Actualizar categorías. | No | Sí |
+| CATEGORY_STATUS_MANAGE | Activar o desactivar categorías. | No | Sí |
+| PRODUCT_READ | Consultar productos activos. | Sí | Sí |
+| PRODUCT_READ_ALL | Consultar productos en cualquier estado. | No | Sí |
+| PRODUCT_CREATE | Crear productos. | No | Sí |
+| PRODUCT_UPDATE | Actualizar productos. | No | Sí |
+| PRODUCT_STATUS_MANAGE | Cambiar el estado de productos. | No | Sí |
+| INVENTORY_READ | Consultar existencias. | No | Sí |
+| INVENTORY_ADJUST | Ajustar existencias disponibles. | No | Sí |
+| INVENTORY_RESERVATION_READ_ALL | Consultar reservas de cualquier orden. | No | Sí |
+| INVENTORY_RESERVATION_MANAGE_ALL | Gestionar reservas respetando sus transiciones válidas. | No | Sí |
+| CART_READ_OWN | Consultar el propio carrito. | Sí | Sí |
+| CART_MANAGE_OWN | Agregar, modificar o quitar artículos del propio carrito. | Sí | Sí |
+| CART_READ_ALL | Consultar carritos de cualquier usuario. | No | Sí |
+| CART_MANAGE_ALL | Administrar carritos de cualquier usuario como ADMIN. | No | Sí |
+| ORDER_CREATE | Solicitar un checkout y crear una orden propia. | Sí | Sí |
+| ORDER_READ_OWN | Consultar las propias órdenes. | Sí | Sí |
+| ORDER_READ_ALL | Consultar órdenes de cualquier usuario. | No | Sí |
+| ORDER_MANAGE_ALL | Gestionar órdenes y transiciones válidas como ADMIN. | No | Sí |
+| PAYMENT_READ_OWN | Consultar los propios pagos. | Sí | Sí |
+| PAYMENT_READ_ALL | Consultar pagos de cualquier usuario. | No | Sí |
+| PAYMENT_REFUND | Solicitar reembolsos permitidos para pagos. | No | Sí |
 
-El catálogo completo y su asignación a los roles se definirá como parte de la configuración de autorización.
+El acceso a información propia se limita al recurso cuyo propietario corresponde al usuario autenticado; no basta con filtrar la interfaz, cada servicio debe validar la propiedad del recurso. `ORDER_CREATE` inicia el checkout: la creación y procesamiento del pago son operaciones internas del flujo, no una autoridad para que CUSTOMER invoque directamente Payment Service. Los permisos de servicio a servicio y de procesamiento de eventos se definirán aparte de los roles de usuario. ADMIN tampoco puede cambiar arbitrariamente estados fuera de las reglas de negocio.
 
 ### 5.1.5 ROLE_PERMISSIONS
 
@@ -273,6 +296,8 @@ La relación será muchos a muchos:
 **Clave primaria compuesta:** ROLE_ID + PERMISSION_ID.
 
 Se agregará un índice sobre PERMISSION_ID para facilitar consultas inversas.
+
+Los seeds de ROLES, PERMISSIONS y ROLE_PERMISSIONS usarán NAME y CODE como claves naturales para evitar duplicados.
 
 ### 5.1.6 REFRESH_TOKENS
 
@@ -298,6 +323,12 @@ Permitirá mantener sesiones concurrentes y revocar cada sesión independienteme
 - Se podrá consultar el historial de sesiones de un usuario.
 
 **Índices:** USER_ID y restricción UNIQUE sobre TOKEN_HASH.
+
+### Cuentas locales de desarrollo
+
+Las cuentas de prueba y sus contraseñas se mantienen localmente en `docs/seed-users.local.md`, archivo excluido de Git. El changeset Auth almacena los hashes BCrypt de estas cuentas de desarrollo; no incluir las contraseñas en documentación versionada ni changelogs.
+
+La cuenta ADMIN corresponde a Oscar Santamaria Venegas y usa el rol ADMIN. La cuenta de prueba CUSTOMER usa el rol CUSTOMER. Ambas son exclusivamente para desarrollo local; la cuenta CUSTOMER debe usar un buzón controlado por el equipo de prueba y los envíos reales deben estar deshabilitados o redirigidos durante las pruebas.
 
 ---
 
@@ -671,21 +702,11 @@ Se guardarán como una fotografía de la dirección utilizada durante la compra,
 
 Se permitirá como máximo una dirección de cada tipo por orden.
 
-### 5.5.4 ORDER_STATUS_HISTORY
+### 5.5.4 ORDER_HISTORY
 
-Registra los cambios de estado de una orden.
+Registra automáticamente cada inserción, actualización o eliminación de `ORDERS` mediante un trigger Oracle. Usa el esquema común descrito en la sección 7.7: cada fila conserva `SOURCE_ID = ORDERS.ID`, la operación, el actor y las fotografías JSON anterior y nueva. En una inserción `OLD_ROW` será nulo; en una eliminación `NEW_ROW` será nulo.
 
-| Campo | Tipo Oracle | Restricción | Descripción |
-|---|---|---|---|
-| ID | NUMBER | PK, Identity | Identificador del historial. |
-| ORDER_ID | NUMBER | FK, NOT NULL | Referencia a ORDERS.ID. |
-| PREVIOUS_STATUS | VARCHAR2(30) | NULL | Estado anterior. |
-| NEW_STATUS | VARCHAR2(30) | NOT NULL | Nuevo estado. |
-| CHANGED_BY_USER_ID | NUMBER | NULL | Referencia lógica al usuario que realizó el cambio. |
-| REASON | VARCHAR2(500) | NULL | Motivo del cambio. |
-| CHANGED_AT | TIMESTAMP | NOT NULL | Fecha del cambio. |
-
-El primer registro podrá tener PREVIOUS_STATUS nulo.
+Esta tabla reemplaza `ORDER_STATUS_HISTORY`: el historial ya no depende de que la aplicación inserte una fila por transición ni requiere un repositorio histórico.
 
 ### 5.5.5 IDEMPOTENCY_KEYS
 
@@ -998,6 +1019,42 @@ Redis será utilizado como caché.
 
 No será la fuente de verdad para productos, inventario, órdenes, pagos ni usuarios.
 
+### 7.7 Auditoría histórica Oracle por triggers
+
+Cada entidad Oracle mutable tendrá una tabla `<ENTIDAD>_HISTORY` y un trigger `AFTER INSERT OR UPDATE OR DELETE FOR EACH ROW`. El trigger registra una fotografía JSON completa de la fila anterior y la nueva en columnas CLOB `OLD_ROW` y `NEW_ROW`. En inserciones y eliminaciones, respectivamente, una de las dos fotografías será nula. La inserción histórica participa en la misma transacción: si falla el trigger, también falla la modificación de la fila de origen.
+
+Todas las tablas históricas tendrán `HISTORY_ID` propio, `SOURCE_ID` cuando la clave de origen sea simple, `SOURCE_KEY` para identificar también claves compuestas, `OPERATION`, `CHANGED_AT`, `ACTOR_TYPE`, `ACTOR_USER_ID`, `ACTOR_IDENTIFIER`, `DB_USER` y `BUSINESS_ACTION`. No se crearán claves foráneas hacia la fila de origen ni hacia usuarios de otro esquema: el historial debe sobrevivir a la eliminación de la entidad y los IDs de actor son referencias lógicas.
+
+| Servicio | Tabla de origen | Tabla histórica |
+|---|---|---|
+| Auth | USERS | USER_HISTORY |
+| Auth | ROLES | ROLE_HISTORY |
+| Auth | PERMISSIONS | PERMISSION_HISTORY |
+| Auth | USER_ROLES | USER_ROLE_HISTORY |
+| Auth | ROLE_PERMISSIONS | ROLE_PERMISSION_HISTORY |
+| Product | CATEGORIES | CATEGORY_HISTORY |
+| Product | PRODUCTS | PRODUCT_HISTORY |
+| Product | PRODUCT_IMAGES | PRODUCT_IMAGE_HISTORY |
+| Inventory | INVENTORY_STOCK | INVENTORY_STOCK_HISTORY |
+| Inventory | INVENTORY_RESERVATIONS | INVENTORY_RESERVATION_HISTORY |
+| Order | ORDERS | ORDER_HISTORY |
+| Payment | PAYMENTS | PAYMENT_HISTORY |
+| Payment | PAYMENT_TRANSACTIONS | PAYMENT_TRANSACTION_HISTORY |
+
+`USER_HISTORY` nunca guardará `PASSWORD_HASH`; `PASSWORD_HASH_CHANGED` solo indica si la operación creó o modificó la credencial. No se auditarán `REFRESH_TOKENS`, `IDEMPOTENCY_KEYS`, `INBOX_EVENTS` ni `OUTBOX_EVENTS`. `ORDER_ITEMS`, `ORDER_ADDRESSES` e `INVENTORY_RESERVATION_ITEMS` son registros/snapshots de detalle y no tendrán otra copia histórica mientras sean inmutables. Si su mutabilidad cambia, se deberá ampliar este alcance.
+
+Spring deberá establecer `CLIENT_IDENTIFIER` en cada transacción antes de modificar datos y limpiarlo al terminar:
+
+- `USER:<id>` para acciones de una persona autenticada, incluido ADMIN. ADMIN siempre queda registrado con su propia identidad; nunca se suplanta al usuario afectado.
+- `SYSTEM:<nombre>` para procesos del sistema sin usuario.
+- `SERVICE:<nombre>` para operaciones técnicas de servicio.
+
+El trigger conserva el identificador original y deriva `ACTOR_TYPE` y `ACTOR_USER_ID`; no se crea un usuario ficticio para procesos automáticos. Si falta contexto, el registro queda como `UNKNOWN`, lo que debe tratarse como una configuración incompleta en operaciones normales. `DB_USER` identifica la cuenta técnica Oracle y `BUSINESS_ACTION` recoge la acción Oracle opcional (`DBMS_APPLICATION_INFO.SET_ACTION`). El contexto debe limpiarse incluso si la transacción termina con error para evitar atribuir cambios de una solicitud al siguiente usuario que reutilice la conexión.
+
+Las fotografías de `USER_HISTORY` contienen datos personales como correo y nombre. El acceso a las tablas históricas debe limitarse como el acceso a las tablas de origen y su retención debe definirse antes de utilizar datos reales. No se registrarán contraseñas, hashes de credenciales, tokens ni cuerpos completos de solicitudes.
+
+Cart Service usa MongoDB y no queda cubierto por estos triggers Oracle. La auditoría de documentos Mongo queda fuera de este alcance.
+
 ---
 
 # 8. Inicialización de esquemas Oracle
@@ -1058,7 +1115,7 @@ El diseño se revisará y aprobará en el siguiente orden:
 8. Revisión de integración entre servicios.
 9. Validación de relaciones, restricciones e índices.
 10. Elaboración de diagramas de datos.
-11. Definición de seeds.
+11. Definición del conjunto inicial de seeds y la coordinación de sus identificadores.
 12. Implementación incremental de las migraciones Liquibase y migrate-mongo, una vez aprobado el diseño v1 de cada servicio.
 
 ---
@@ -1081,4 +1138,27 @@ Un modelo de datos se considerará aprobado cuando estén definidos:
 
 Se implementarán las migraciones de cada servicio cuando su diseño v1 haya sido revisado. No es necesario completar el diseño de todos los servicios antes de comenzar con una primera migración.
 
-Los seeds y las funcionalidades de UI se planificarán posteriormente, sin limitar el diseño del dominio a las funcionalidades visibles en el frontend.
+Los datos semilla de desarrollo y las funcionalidades de UI se planificarán sin limitar el diseño del dominio a las funcionalidades visibles en el frontend.
+
+## 11. Conjunto inicial de seeds de desarrollo
+
+### 11.1 Auth Service
+
+Crear los roles y permisos definidos en la sección 5.1. Las dos cuentas locales se insertarán en USERS y USER_ROLES, manteniendo EMAIL_VERIFIED y STATUS de acuerdo con el flujo de autenticación local. No sembrar REFRESH_TOKENS: se crean durante el inicio de sesión.
+
+Los inserts y cambios de seeds en entidades auditadas también generan filas en sus tablas `*_HISTORY`; sus actores deben etiquetarse como `SYSTEM` o `SERVICE`, no como un usuario ficticio.
+En los registros semilla que tienen `UPDATED_AT`, se asignará el mismo instante que a `CREATED_AT`.
+
+### 11.2 Product e Inventory Services
+
+Catálogo de demostración: 8 categorías con 5 productos cada una (40 productos), todos denominados en USD. Incluir productos activos, inactivos y en borrador para probar la visibilidad de CUSTOMER y ADMIN; las imágenes se omiten hasta que sean necesarias para el frontend.
+
+Crear una fila INVENTORY_STOCK por producto. Para este catálogo fijo de desarrollo, el changeset de Product asigna explícitamente los IDs 2001–2040 y el changeset de Inventory referencia ese mapeo; el ID propio de INVENTORY_STOCK se genera independientemente. No se consultan tablas de otro servicio ni se presupone que los IDs de ambos esquemas coincidan. Inicializar QUANTITY_RESERVED y VERSION en 0; variar existencias para probar inventario disponible, bajo y agotado. Los productos inactivos y en borrador no deben poder comprarse.
+
+Los IDs de USERS y PRODUCTS pertenecen a esquemas independientes. Los enlaces dentro de Auth y Product se resuelven por claves naturales o consultas SQL dentro del mismo esquema. Los IDs de Product reservados para este catálogo de desarrollo son explícitos y se coordinan con Inventory; no implican igualdad con INVENTORY_STOCK.ID. Se usarán EMAIL, ROLE.NAME, PERMISSION.CODE, CATEGORY.SLUG y PRODUCT.SKU para evitar duplicados.
+
+Los datos semilla se administran mediante changesets SQL incluidos en el changelog maestro y se aplican con `liquibase:update` por perfil. Los hashes BCrypt de las cuentas locales se insertan directamente desde el changeset Auth. Las escrituras auditadas quedan etiquetadas como `SYSTEM` / `DEV_SEED`. No se crean órdenes, pagos, reservas ni claves o eventos operativos.
+
+### 11.3 Datos transaccionales
+
+Mantener inicialmente vacías las colecciones carts y las tablas INVENTORY_RESERVATIONS, INVENTORY_RESERVATION_ITEMS, IDEMPOTENCY_KEYS, INBOX_EVENTS, OUTBOX_EVENTS, ORDERS, ORDER_ITEMS, ORDER_ADDRESSES, ORDER_HISTORY, PAYMENTS y PAYMENT_TRANSACTIONS. Se crearán mediante operaciones reales de carrito y checkout o escenarios automatizados, de modo que claves de idempotencia, respuestas, IDs de eventos y estados representen una operación coherente. Las tablas `*_HISTORY` registrarán las operaciones que creen o modifiquen datos semilla o transaccionales.

@@ -11,14 +11,20 @@
     <include file="oracle/auth-service/user_roles/user_roles_202612122051.xml" relativeToChangelogFile="true"/>
     <include file="oracle/auth-service/role_permissions/role_permissions_202612122051.xml" relativeToChangelogFile="true"/>
     <include file="oracle/auth-service/refresh_tokens/refresh_tokens_202612122051.xml" relativeToChangelogFile="true"/>
+    <include file="oracle/auth-service/history/auth_history_202612131100.xml" relativeToChangelogFile="true"/>
+    <include file="oracle/auth-service/seed/seed_auth_202612131200.xml" relativeToChangelogFile="true"/>
 
     <include file="oracle/product-service/categories/categories_202612122051.xml" relativeToChangelogFile="true"/>
     <include file="oracle/product-service/products/products_202612122051.xml" relativeToChangelogFile="true"/>
     <include file="oracle/product-service/product_images/product_images_202612122051.xml" relativeToChangelogFile="true"/>
+    <include file="oracle/product-service/history/product_history_202612131100.xml" relativeToChangelogFile="true"/>
+    <include file="oracle/product-service/seed/seed_product_202612131200.xml" relativeToChangelogFile="true"/>
 
     <include file="oracle/inventory-service/inventory_stock/inventory_stock_202612122051.xml" relativeToChangelogFile="true"/>
     <include file="oracle/inventory-service/inventory_reservations/inventory_reservations_202612122051.xml" relativeToChangelogFile="true"/>
     <include file="oracle/inventory-service/inventory_reservation_items/inventory_reservation_items_202612122051.xml" relativeToChangelogFile="true"/>
+    <include file="oracle/inventory-service/history/inventory_history_202612131100.xml" relativeToChangelogFile="true"/>
+    <include file="oracle/inventory-service/seed/seed_inventory_202612131200.xml" relativeToChangelogFile="true"/>
     <include file="oracle/inventory-service/idempotency_keys/idempotency_keys_202612122051.xml" relativeToChangelogFile="true"/>
     <include file="oracle/inventory-service/outbox_events/outbox_events_202612122051.xml" relativeToChangelogFile="true"/>
     <include file="oracle/inventory-service/inbox_events/inbox_events_202612122051.xml" relativeToChangelogFile="true"/>
@@ -26,13 +32,14 @@
     <include file="oracle/order-service/orders/orders_202612122051.xml" relativeToChangelogFile="true"/>
     <include file="oracle/order-service/order_items/order_items_202612122051.xml" relativeToChangelogFile="true"/>
     <include file="oracle/order-service/order_addresses/order_addresses_202612122051.xml" relativeToChangelogFile="true"/>
-    <include file="oracle/order-service/order_status_history/order_status_history_202612122051.xml" relativeToChangelogFile="true"/>
+    <include file="oracle/order-service/history/order_history_202612131100.xml" relativeToChangelogFile="true"/>
     <include file="oracle/order-service/idempotency_keys/idempotency_keys_202612122051.xml" relativeToChangelogFile="true"/>
     <include file="oracle/order-service/outbox_events/outbox_events_202612122051.xml" relativeToChangelogFile="true"/>
     <include file="oracle/order-service/inbox_events/inbox_events_202612122051.xml" relativeToChangelogFile="true"/>
 
     <include file="oracle/payment-service/payments/payments_202612122051.xml" relativeToChangelogFile="true"/>
     <include file="oracle/payment-service/payment_transactions/payment_transactions_202612122051.xml" relativeToChangelogFile="true"/>
+    <include file="oracle/payment-service/history/payment_history_202612131100.xml" relativeToChangelogFile="true"/>
     <include file="oracle/payment-service/idempotency_keys/idempotency_keys_202612122051.xml" relativeToChangelogFile="true"/>
     <include file="oracle/payment-service/outbox_events/outbox_events_202612122051.xml" relativeToChangelogFile="true"/>
     <include file="oracle/payment-service/inbox_events/inbox_events_202612122051.xml" relativeToChangelogFile="true"/>

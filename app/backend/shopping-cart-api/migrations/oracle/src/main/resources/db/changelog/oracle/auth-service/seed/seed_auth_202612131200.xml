@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.0.xsd">
+    <changeSet id="seed-auth-roles-permissions" author="shopping-cart" context="auth-service">
+        <sql dbms="oracle" splitStatements="false"><![CDATA[
+BEGIN
+    DBMS_SESSION.SET_IDENTIFIER('SYSTEM:dev-seed');
+    DBMS_APPLICATION_INFO.SET_ACTION('DEV_SEED');
+END;
+        ]]></sql>
+        <sql dbms="oracle" splitStatements="false"><![CDATA[
+MERGE INTO ROLES target
+USING (
+    SELECT role_data.NAME, role_data.DESCRIPTION, SYSTIMESTAMP CREATED_AT
+    FROM (
+        SELECT 'CUSTOMER' NAME, 'Customer account role.' DESCRIPTION FROM DUAL
+        UNION ALL
+        SELECT 'ADMIN' NAME, 'Administrative role with global permissions.' DESCRIPTION FROM DUAL
+    ) role_data
+) seed_row
+ON (target.NAME = seed_row.NAME)
+WHEN NOT MATCHED THEN
+    INSERT (NAME, DESCRIPTION, CREATED_AT, UPDATED_AT)
+    VALUES (seed_row.NAME, seed_row.DESCRIPTION, seed_row.CREATED_AT, seed_row.CREATED_AT)
+        ]]></sql>
+        <sql dbms="oracle" splitStatements="false"><![CDATA[
+MERGE INTO PERMISSIONS target
+USING (
+    SELECT permission_data.CODE, permission_data.DESCRIPTION, SYSTIMESTAMP CREATED_AT
+    FROM (
+        SELECT 'USER_READ_OWN' CODE, 'Read the authenticated user''s own profile.' DESCRIPTION FROM DUAL
+        UNION ALL SELECT 'USER_UPDATE_OWN', 'Update permitted fields on the authenticated user''s profile.' FROM DUAL
+        UNION ALL SELECT 'USER_CREATE', 'Create user accounts administratively.' FROM DUAL
+        UNION ALL SELECT 'USER_READ_ALL', 'Read any user profile.' FROM DUAL
+        UNION ALL SELECT 'USER_UPDATE_ALL', 'Update permitted fields on any user profile.' FROM DUAL
+        UNION ALL SELECT 'USER_STATUS_MANAGE', 'Activate, deactivate, or lock user accounts.' FROM DUAL
+        UNION ALL SELECT 'USER_ROLE_ASSIGN', 'Assign roles to users.' FROM DUAL
+        UNION ALL SELECT 'CATEGORY_READ', 'Read active product categories.' FROM DUAL
+        UNION ALL SELECT 'CATEGORY_READ_ALL', 'Read categories in any status.' FROM DUAL
+        UNION ALL SELECT 'CATEGORY_CREATE', 'Create product categories.' FROM DUAL
+        UNION ALL SELECT 'CATEGORY_UPDATE', 'Update product categories.' FROM DUAL
+        UNION ALL SELECT 'CATEGORY_STATUS_MANAGE', 'Activate or deactivate categories.' FROM DUAL
+        UNION ALL SELECT 'PRODUCT_READ', 'Read active products.' FROM DUAL
+        UNION ALL SELECT 'PRODUCT_READ_ALL', 'Read products in any status.' FROM DUAL
+        UNION ALL SELECT 'PRODUCT_CREATE', 'Create products.' FROM DUAL
+        UNION ALL SELECT 'PRODUCT_UPDATE', 'Update products.' FROM DUAL
+        UNION ALL SELECT 'PRODUCT_STATUS_MANAGE', 'Change product status.' FROM DUAL
+        UNION ALL SELECT 'INVENTORY_READ', 'Read inventory levels.' FROM DUAL
+        UNION ALL SELECT 'INVENTORY_ADJUST', 'Adjust available inventory.' FROM DUAL
+        UNION ALL SELECT 'INVENTORY_RESERVATION_READ_ALL', 'Read reservations for any order.' FROM DUAL
+        UNION ALL SELECT 'INVENTORY_RESERVATION_MANAGE_ALL', 'Manage reservations using valid transitions.' FROM DUAL
+        UNION ALL SELECT 'CART_READ_OWN', 'Read the authenticated user''s own cart.' FROM DUAL
+        UNION ALL SELECT 'CART_MANAGE_OWN', 'Manage the authenticated user''s own cart.' FROM DUAL
+        UNION ALL SELECT 'CART_READ_ALL', 'Read any user''s cart.' FROM DUAL
+        UNION ALL SELECT 'CART_MANAGE_ALL', 'Manage any user''s cart as ADMIN.' FROM DUAL
+        UNION ALL SELECT 'ORDER_CREATE', 'Start checkout for the authenticated user.' FROM DUAL
+        UNION ALL SELECT 'ORDER_READ_OWN', 'Read the authenticated user''s own orders.' FROM DUAL
+        UNION ALL SELECT 'ORDER_READ_ALL', 'Read any user''s orders.' FROM DUAL
+        UNION ALL SELECT 'ORDER_MANAGE_ALL', 'Manage orders using valid transitions as ADMIN.' FROM DUAL
+        UNION ALL SELECT 'PAYMENT_READ_OWN', 'Read payments for the authenticated user''s own orders.' FROM DUAL
+        UNION ALL SELECT 'PAYMENT_READ_ALL', 'Read payments for any user''s orders.' FROM DUAL
+        UNION ALL SELECT 'PAYMENT_REFUND', 'Request permitted payment refunds.' FROM DUAL
+    ) permission_data
+) seed_row
+ON (target.CODE = seed_row.CODE)
+WHEN NOT MATCHED THEN
+    INSERT (CODE, DESCRIPTION, CREATED_AT, UPDATED_AT)
+    VALUES (seed_row.CODE, seed_row.DESCRIPTION, seed_row.CREATED_AT, seed_row.CREATED_AT)
+        ]]></sql>
+        <sql dbms="oracle" splitStatements="false"><![CDATA[
+INSERT INTO ROLE_PERMISSIONS (ROLE_ID, PERMISSION_ID, ASSIGNED_AT)
+SELECT role_row.ID, permission_row.ID, SYSTIMESTAMP
+FROM ROLES role_row
+CROSS JOIN PERMISSIONS permission_row
+WHERE (
+    role_row.NAME = 'ADMIN'
+    OR (
+        role_row.NAME = 'CUSTOMER'
+        AND permission_row.CODE IN (
+            'USER_READ_OWN',
+            'USER_UPDATE_OWN',
+            'CATEGORY_READ',
+            'PRODUCT_READ',
+            'CART_READ_OWN',
+            'CART_MANAGE_OWN',
+            'ORDER_CREATE',
+            'ORDER_READ_OWN',
+            'PAYMENT_READ_OWN'
+        )
+    )
+)
+AND NOT EXISTS (
+    SELECT 1
+    FROM ROLE_PERMISSIONS existing
+    WHERE existing.ROLE_ID = role_row.ID
+      AND existing.PERMISSION_ID = permission_row.ID
+)
+        ]]></sql>
+        <sql dbms="oracle" splitStatements="false"><![CDATA[
+BEGIN
+    DBMS_SESSION.CLEAR_IDENTIFIER;
+    DBMS_APPLICATION_INFO.SET_ACTION(NULL);
+END;
+        ]]></sql>
+    </changeSet>
+    <changeSet id="seed-auth-users" author="shopping-cart" context="auth-service">
+        <sql dbms="oracle" splitStatements="false"><![CDATA[
+BEGIN
+    DBMS_SESSION.SET_IDENTIFIER('SYSTEM:dev-seed');
+    DBMS_APPLICATION_INFO.SET_ACTION('DEV_SEED');
+END;
+        ]]></sql>
+        <sql dbms="oracle" splitStatements="false"><![CDATA[
+INSERT INTO USERS (
+    EMAIL, PASSWORD_HASH, FIRST_NAME, LAST_NAME, STATUS, EMAIL_VERIFIED, CREATED_AT, UPDATED_AT
+)
+SELECT 'osantamariah@gmail.com',
+       '$2a$12$3jQQTuy8CbKmBkd2Drj2SuBxokVT7UELLHXTtgS8lj7PGvjpROEwG',
+       'Oscar', 'Santamaria Venegas', 'ACTIVE', 1, seed_time.CREATED_AT, seed_time.CREATED_AT
+FROM DUAL
+CROSS JOIN (SELECT SYSTIMESTAMP CREATED_AT FROM DUAL) seed_time
+WHERE NOT EXISTS (
+    SELECT 1 FROM USERS WHERE EMAIL = 'osantamariah@gmail.com'
+)
+        ]]></sql>
+        <sql dbms="oracle" splitStatements="false"><![CDATA[
+INSERT INTO USERS (
+    EMAIL, PASSWORD_HASH, FIRST_NAME, LAST_NAME, STATUS, EMAIL_VERIFIED, CREATED_AT, UPDATED_AT
+)
+SELECT 'customer@gmail.com',
+       '$2a$12$tRt1RgOlOLINYjB70N3Lue9EwFgUHos87dvsbFhiK7WeLEce/Ul.m',
+       'Demo', 'Customer', 'ACTIVE', 1, seed_time.CREATED_AT, seed_time.CREATED_AT
+FROM DUAL
+CROSS JOIN (SELECT SYSTIMESTAMP CREATED_AT FROM DUAL) seed_time
+WHERE NOT EXISTS (
+    SELECT 1 FROM USERS WHERE EMAIL = 'customer@gmail.com'
+)
+        ]]></sql>
+        <sql dbms="oracle" splitStatements="false"><![CDATA[
+INSERT INTO USER_ROLES (USER_ID, ROLE_ID, ASSIGNED_AT)
+SELECT user_row.ID, role_row.ID, SYSTIMESTAMP
+FROM USERS user_row
+CROSS JOIN ROLES role_row
+WHERE user_row.EMAIL = 'osantamariah@gmail.com'
+  AND role_row.NAME = 'ADMIN'
+  AND NOT EXISTS (
+      SELECT 1 FROM USER_ROLES existing
+      WHERE existing.USER_ID = user_row.ID AND existing.ROLE_ID = role_row.ID
+  )
+        ]]></sql>
+        <sql dbms="oracle" splitStatements="false"><![CDATA[
+INSERT INTO USER_ROLES (USER_ID, ROLE_ID, ASSIGNED_AT)
+SELECT user_row.ID, role_row.ID, SYSTIMESTAMP
+FROM USERS user_row
+CROSS JOIN ROLES role_row
+WHERE user_row.EMAIL = 'customer@gmail.com'
+  AND role_row.NAME = 'CUSTOMER'
+  AND NOT EXISTS (
+      SELECT 1 FROM USER_ROLES existing
+      WHERE existing.USER_ID = user_row.ID AND existing.ROLE_ID = role_row.ID
+  )
+        ]]></sql>
+        <sql dbms="oracle" splitStatements="false"><![CDATA[
+BEGIN
+    DBMS_SESSION.CLEAR_IDENTIFIER;
+    DBMS_APPLICATION_INFO.SET_ACTION(NULL);
+END;
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

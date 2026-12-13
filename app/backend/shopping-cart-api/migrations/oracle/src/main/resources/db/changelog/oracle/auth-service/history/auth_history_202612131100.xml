@@ -1,0 +1,721 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.0.xsd">
+    <changeSet id="create-user-history" author="shopping-cart" context="auth-service">
+        <createTable tableName="USER_HISTORY">
+            <column name="HISTORY_ID" type="NUMBER" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" primaryKeyName="PK_USER_HIST"/>
+            </column>
+            <column name="SOURCE_ID" type="NUMBER"/>
+            <column name="SOURCE_KEY" type="VARCHAR2(400)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="OPERATION" type="VARCHAR2(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CHANGED_AT" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ACTOR_TYPE" type="VARCHAR2(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ACTOR_USER_ID" type="NUMBER"/>
+            <column name="ACTOR_IDENTIFIER" type="VARCHAR2(64)"/>
+            <column name="DB_USER" type="VARCHAR2(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="BUSINESS_ACTION" type="VARCHAR2(32)"/>
+            <column name="OLD_ROW" type="CLOB"/>
+            <column name="NEW_ROW" type="CLOB"/>
+            <column name="PASSWORD_HASH_CHANGED" type="NUMBER(1)"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="constrain-user-history" author="shopping-cart" context="auth-service">
+        <sql dbms="oracle"><![CDATA[ALTER TABLE USER_HISTORY ADD CONSTRAINT CK_USER_HIST_OP CHECK (OPERATION IN ('INSERT', 'UPDATE', 'DELETE'))]]></sql>
+        <sql dbms="oracle"><![CDATA[ALTER TABLE USER_HISTORY ADD CONSTRAINT CK_USER_HIST_ACTOR CHECK (ACTOR_TYPE IN ('USER', 'SYSTEM', 'SERVICE', 'UNKNOWN'))]]></sql>
+        <sql dbms="oracle"><![CDATA[ALTER TABLE USER_HISTORY ADD CONSTRAINT CK_USER_HIST_OLD_JSON CHECK (OLD_ROW IS JSON)]]></sql>
+        <sql dbms="oracle"><![CDATA[ALTER TABLE USER_HISTORY ADD CONSTRAINT CK_USER_HIST_NEW_JSON CHECK (NEW_ROW IS JSON)]]></sql>
+        <sql dbms="oracle"><![CDATA[ALTER TABLE USER_HISTORY ADD CONSTRAINT CK_USER_HIST_PWD CHECK (PASSWORD_HASH_CHANGED IS NULL OR PASSWORD_HASH_CHANGED IN (0, 1))]]></sql>
+        <rollback>
+            <sql dbms="oracle"><![CDATA[ALTER TABLE USER_HISTORY DROP CONSTRAINT CK_USER_HIST_PWD]]></sql>
+            <sql dbms="oracle"><![CDATA[ALTER TABLE USER_HISTORY DROP CONSTRAINT CK_USER_HIST_NEW_JSON]]></sql>
+            <sql dbms="oracle"><![CDATA[ALTER TABLE USER_HISTORY DROP CONSTRAINT CK_USER_HIST_OLD_JSON]]></sql>
+            <sql dbms="oracle"><![CDATA[ALTER TABLE USER_HISTORY DROP CONSTRAINT CK_USER_HIST_ACTOR]]></sql>
+            <sql dbms="oracle"><![CDATA[ALTER TABLE USER_HISTORY DROP CONSTRAINT CK_USER_HIST_OP]]></sql>
+        </rollback>
+    </changeSet>
+    <changeSet id="index-user-history" author="shopping-cart" context="auth-service">
+        <createIndex indexName="IX_USER_HIST_SRC" tableName="USER_HISTORY">
+            <column name="SOURCE_KEY"/>
+            <column name="CHANGED_AT"/>
+        </createIndex>
+        <createIndex indexName="IX_USER_HIST_ACT" tableName="USER_HISTORY">
+            <column name="ACTOR_USER_ID"/>
+            <column name="CHANGED_AT"/>
+        </createIndex>
+    </changeSet>
+    <changeSet id="create-role-history" author="shopping-cart" context="auth-service">
+        <createTable tableName="ROLE_HISTORY">
+            <column name="HISTORY_ID" type="NUMBER" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" primaryKeyName="PK_ROLE_HIST"/>
+            </column>
+            <column name="SOURCE_ID" type="NUMBER"/>
+            <column name="SOURCE_KEY" type="VARCHAR2(400)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="OPERATION" type="VARCHAR2(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CHANGED_AT" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ACTOR_TYPE" type="VARCHAR2(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ACTOR_USER_ID" type="NUMBER"/>
+            <column name="ACTOR_IDENTIFIER" type="VARCHAR2(64)"/>
+            <column name="DB_USER" type="VARCHAR2(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="BUSINESS_ACTION" type="VARCHAR2(32)"/>
+            <column name="OLD_ROW" type="CLOB"/>
+            <column name="NEW_ROW" type="CLOB"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="constrain-role-history" author="shopping-cart" context="auth-service">
+        <sql dbms="oracle"><![CDATA[ALTER TABLE ROLE_HISTORY ADD CONSTRAINT CK_ROLE_HIST_OP CHECK (OPERATION IN ('INSERT', 'UPDATE', 'DELETE'))]]></sql>
+        <sql dbms="oracle"><![CDATA[ALTER TABLE ROLE_HISTORY ADD CONSTRAINT CK_ROLE_HIST_ACTOR CHECK (ACTOR_TYPE IN ('USER', 'SYSTEM', 'SERVICE', 'UNKNOWN'))]]></sql>
+        <sql dbms="oracle"><![CDATA[ALTER TABLE ROLE_HISTORY ADD CONSTRAINT CK_ROLE_HIST_OLD_JSON CHECK (OLD_ROW IS JSON)]]></sql>
+        <sql dbms="oracle"><![CDATA[ALTER TABLE ROLE_HISTORY ADD CONSTRAINT CK_ROLE_HIST_NEW_JSON CHECK (NEW_ROW IS JSON)]]></sql>
+        <rollback>
+            <sql dbms="oracle"><![CDATA[ALTER TABLE ROLE_HISTORY DROP CONSTRAINT CK_ROLE_HIST_NEW_JSON]]></sql>
+            <sql dbms="oracle"><![CDATA[ALTER TABLE ROLE_HISTORY DROP CONSTRAINT CK_ROLE_HIST_OLD_JSON]]></sql>
+            <sql dbms="oracle"><![CDATA[ALTER TABLE ROLE_HISTORY DROP CONSTRAINT CK_ROLE_HIST_ACTOR]]></sql>
+            <sql dbms="oracle"><![CDATA[ALTER TABLE ROLE_HISTORY DROP CONSTRAINT CK_ROLE_HIST_OP]]></sql>
+        </rollback>
+    </changeSet>
+    <changeSet id="index-role-history" author="shopping-cart" context="auth-service">
+        <createIndex indexName="IX_ROLE_HIST_SRC" tableName="ROLE_HISTORY">
+            <column name="SOURCE_KEY"/>
+            <column name="CHANGED_AT"/>
+        </createIndex>
+        <createIndex indexName="IX_ROLE_HIST_ACT" tableName="ROLE_HISTORY">
+            <column name="ACTOR_USER_ID"/>
+            <column name="CHANGED_AT"/>
+        </createIndex>
+    </changeSet>
+    <changeSet id="create-permission-history" author="shopping-cart" context="auth-service">
+        <createTable tableName="PERMISSION_HISTORY">
+            <column name="HISTORY_ID" type="NUMBER" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" primaryKeyName="PK_PERMISSION_HIST"/>
+            </column>
+            <column name="SOURCE_ID" type="NUMBER"/>
+            <column name="SOURCE_KEY" type="VARCHAR2(400)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="OPERATION" type="VARCHAR2(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CHANGED_AT" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ACTOR_TYPE" type="VARCHAR2(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ACTOR_USER_ID" type="NUMBER"/>
+            <column name="ACTOR_IDENTIFIER" type="VARCHAR2(64)"/>
+            <column name="DB_USER" type="VARCHAR2(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="BUSINESS_ACTION" type="VARCHAR2(32)"/>
+            <column name="OLD_ROW" type="CLOB"/>
+            <column name="NEW_ROW" type="CLOB"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="constrain-permission-history" author="shopping-cart" context="auth-service">
+        <sql dbms="oracle"><![CDATA[ALTER TABLE PERMISSION_HISTORY ADD CONSTRAINT CK_PERMISSION_HIST_OP CHECK (OPERATION IN ('INSERT', 'UPDATE', 'DELETE'))]]></sql>
+        <sql dbms="oracle"><![CDATA[ALTER TABLE PERMISSION_HISTORY ADD CONSTRAINT CK_PERMISSION_HIST_ACTOR CHECK (ACTOR_TYPE IN ('USER', 'SYSTEM', 'SERVICE', 'UNKNOWN'))]]></sql>
+        <sql dbms="oracle"><![CDATA[ALTER TABLE PERMISSION_HISTORY ADD CONSTRAINT CK_PERMISSION_HIST_OLD_JSON CHECK (OLD_ROW IS JSON)]]></sql>
+        <sql dbms="oracle"><![CDATA[ALTER TABLE PERMISSION_HISTORY ADD CONSTRAINT CK_PERMISSION_HIST_NEW_JSON CHECK (NEW_ROW IS JSON)]]></sql>
+        <rollback>
+            <sql dbms="oracle"><![CDATA[ALTER TABLE PERMISSION_HISTORY DROP CONSTRAINT CK_PERMISSION_HIST_NEW_JSON]]></sql>
+            <sql dbms="oracle"><![CDATA[ALTER TABLE PERMISSION_HISTORY DROP CONSTRAINT CK_PERMISSION_HIST_OLD_JSON]]></sql>
+            <sql dbms="oracle"><![CDATA[ALTER TABLE PERMISSION_HISTORY DROP CONSTRAINT CK_PERMISSION_HIST_ACTOR]]></sql>
+            <sql dbms="oracle"><![CDATA[ALTER TABLE PERMISSION_HISTORY DROP CONSTRAINT CK_PERMISSION_HIST_OP]]></sql>
+        </rollback>
+    </changeSet>
+    <changeSet id="index-permission-history" author="shopping-cart" context="auth-service">
+        <createIndex indexName="IX_PERMISSION_HIST_SRC" tableName="PERMISSION_HISTORY">
+            <column name="SOURCE_KEY"/>
+            <column name="CHANGED_AT"/>
+        </createIndex>
+        <createIndex indexName="IX_PERMISSION_HIST_ACT" tableName="PERMISSION_HISTORY">
+            <column name="ACTOR_USER_ID"/>
+            <column name="CHANGED_AT"/>
+        </createIndex>
+    </changeSet>
+    <changeSet id="create-user-role-history" author="shopping-cart" context="auth-service">
+        <createTable tableName="USER_ROLE_HISTORY">
+            <column name="HISTORY_ID" type="NUMBER" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" primaryKeyName="PK_USERROLE_HIST"/>
+            </column>
+            <column name="SOURCE_ID" type="NUMBER"/>
+            <column name="SOURCE_KEY" type="VARCHAR2(400)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="OPERATION" type="VARCHAR2(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CHANGED_AT" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ACTOR_TYPE" type="VARCHAR2(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ACTOR_USER_ID" type="NUMBER"/>
+            <column name="ACTOR_IDENTIFIER" type="VARCHAR2(64)"/>
+            <column name="DB_USER" type="VARCHAR2(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="BUSINESS_ACTION" type="VARCHAR2(32)"/>
+            <column name="OLD_ROW" type="CLOB"/>
+            <column name="NEW_ROW" type="CLOB"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="constrain-user-role-history" author="shopping-cart" context="auth-service">
+        <sql dbms="oracle"><![CDATA[ALTER TABLE USER_ROLE_HISTORY ADD CONSTRAINT CK_USERROLE_HIST_OP CHECK (OPERATION IN ('INSERT', 'UPDATE', 'DELETE'))]]></sql>
+        <sql dbms="oracle"><![CDATA[ALTER TABLE USER_ROLE_HISTORY ADD CONSTRAINT CK_USERROLE_HIST_ACTOR CHECK (ACTOR_TYPE IN ('USER', 'SYSTEM', 'SERVICE', 'UNKNOWN'))]]></sql>
+        <sql dbms="oracle"><![CDATA[ALTER TABLE USER_ROLE_HISTORY ADD CONSTRAINT CK_USERROLE_HIST_OLD_JSON CHECK (OLD_ROW IS JSON)]]></sql>
+        <sql dbms="oracle"><![CDATA[ALTER TABLE USER_ROLE_HISTORY ADD CONSTRAINT CK_USERROLE_HIST_NEW_JSON CHECK (NEW_ROW IS JSON)]]></sql>
+        <rollback>
+            <sql dbms="oracle"><![CDATA[ALTER TABLE USER_ROLE_HISTORY DROP CONSTRAINT CK_USERROLE_HIST_NEW_JSON]]></sql>
+            <sql dbms="oracle"><![CDATA[ALTER TABLE USER_ROLE_HISTORY DROP CONSTRAINT CK_USERROLE_HIST_OLD_JSON]]></sql>
+            <sql dbms="oracle"><![CDATA[ALTER TABLE USER_ROLE_HISTORY DROP CONSTRAINT CK_USERROLE_HIST_ACTOR]]></sql>
+            <sql dbms="oracle"><![CDATA[ALTER TABLE USER_ROLE_HISTORY DROP CONSTRAINT CK_USERROLE_HIST_OP]]></sql>
+        </rollback>
+    </changeSet>
+    <changeSet id="index-user-role-history" author="shopping-cart" context="auth-service">
+        <createIndex indexName="IX_USERROLE_HIST_SRC" tableName="USER_ROLE_HISTORY">
+            <column name="SOURCE_KEY"/>
+            <column name="CHANGED_AT"/>
+        </createIndex>
+        <createIndex indexName="IX_USERROLE_HIST_ACT" tableName="USER_ROLE_HISTORY">
+            <column name="ACTOR_USER_ID"/>
+            <column name="CHANGED_AT"/>
+        </createIndex>
+    </changeSet>
+    <changeSet id="create-role-permission-history" author="shopping-cart" context="auth-service">
+        <createTable tableName="ROLE_PERMISSION_HISTORY">
+            <column name="HISTORY_ID" type="NUMBER" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" primaryKeyName="PK_ROLEPERMIS_HIST"/>
+            </column>
+            <column name="SOURCE_ID" type="NUMBER"/>
+            <column name="SOURCE_KEY" type="VARCHAR2(400)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="OPERATION" type="VARCHAR2(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CHANGED_AT" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ACTOR_TYPE" type="VARCHAR2(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ACTOR_USER_ID" type="NUMBER"/>
+            <column name="ACTOR_IDENTIFIER" type="VARCHAR2(64)"/>
+            <column name="DB_USER" type="VARCHAR2(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="BUSINESS_ACTION" type="VARCHAR2(32)"/>
+            <column name="OLD_ROW" type="CLOB"/>
+            <column name="NEW_ROW" type="CLOB"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="constrain-role-permission-history" author="shopping-cart" context="auth-service">
+        <sql dbms="oracle"><![CDATA[ALTER TABLE ROLE_PERMISSION_HISTORY ADD CONSTRAINT CK_ROLEPERMIS_HIST_OP CHECK (OPERATION IN ('INSERT', 'UPDATE', 'DELETE'))]]></sql>
+        <sql dbms="oracle"><![CDATA[ALTER TABLE ROLE_PERMISSION_HISTORY ADD CONSTRAINT CK_ROLEPERMIS_HIST_ACTOR CHECK (ACTOR_TYPE IN ('USER', 'SYSTEM', 'SERVICE', 'UNKNOWN'))]]></sql>
+        <sql dbms="oracle"><![CDATA[ALTER TABLE ROLE_PERMISSION_HISTORY ADD CONSTRAINT CK_ROLEPERMIS_HIST_OLD_JSON CHECK (OLD_ROW IS JSON)]]></sql>
+        <sql dbms="oracle"><![CDATA[ALTER TABLE ROLE_PERMISSION_HISTORY ADD CONSTRAINT CK_ROLEPERMIS_HIST_NEW_JSON CHECK (NEW_ROW IS JSON)]]></sql>
+        <rollback>
+            <sql dbms="oracle"><![CDATA[ALTER TABLE ROLE_PERMISSION_HISTORY DROP CONSTRAINT CK_ROLEPERMIS_HIST_NEW_JSON]]></sql>
+            <sql dbms="oracle"><![CDATA[ALTER TABLE ROLE_PERMISSION_HISTORY DROP CONSTRAINT CK_ROLEPERMIS_HIST_OLD_JSON]]></sql>
+            <sql dbms="oracle"><![CDATA[ALTER TABLE ROLE_PERMISSION_HISTORY DROP CONSTRAINT CK_ROLEPERMIS_HIST_ACTOR]]></sql>
+            <sql dbms="oracle"><![CDATA[ALTER TABLE ROLE_PERMISSION_HISTORY DROP CONSTRAINT CK_ROLEPERMIS_HIST_OP]]></sql>
+        </rollback>
+    </changeSet>
+    <changeSet id="index-role-permission-history" author="shopping-cart" context="auth-service">
+        <createIndex indexName="IX_ROLEPERMIS_HIST_SRC" tableName="ROLE_PERMISSION_HISTORY">
+            <column name="SOURCE_KEY"/>
+            <column name="CHANGED_AT"/>
+        </createIndex>
+        <createIndex indexName="IX_ROLEPERMIS_HIST_ACT" tableName="ROLE_PERMISSION_HISTORY">
+            <column name="ACTOR_USER_ID"/>
+            <column name="CHANGED_AT"/>
+        </createIndex>
+    </changeSet>
+    <changeSet id="create-auth-audit-history-writer" author="shopping-cart" context="auth-service">
+        <sql dbms="oracle" splitStatements="false"><![CDATA[CREATE OR REPLACE PROCEDURE WRITE_AUDIT_HISTORY(
+    p_entity_name IN VARCHAR2,
+    p_source_id IN NUMBER,
+    p_source_key IN VARCHAR2,
+    p_operation IN VARCHAR2,
+    p_old_row IN CLOB,
+    p_new_row IN CLOB,
+    p_credentials_changed IN NUMBER DEFAULT NULL
+) AS
+    v_table_name VARCHAR2(30);
+    v_client_identifier VARCHAR2(64);
+    v_actor_type VARCHAR2(20);
+    v_actor_user_id NUMBER;
+    v_db_user VARCHAR2(128);
+    v_business_action VARCHAR2(32);
+BEGIN
+    IF p_entity_name NOT IN ('USER', 'ROLE', 'PERMISSION', 'USER_ROLE', 'ROLE_PERMISSION') THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Unsupported audit entity');
+    END IF;
+
+    v_table_name := p_entity_name || '_HISTORY';
+    v_client_identifier := SYS_CONTEXT('USERENV', 'CLIENT_IDENTIFIER');
+    v_actor_user_id := TO_NUMBER(REGEXP_SUBSTR(v_client_identifier, '^USER:([0-9]+)$', 1, 1, NULL, 1));
+    v_db_user := SYS_CONTEXT('USERENV', 'SESSION_USER');
+    v_business_action := SYS_CONTEXT('USERENV', 'ACTION');
+
+    IF v_actor_user_id IS NOT NULL THEN
+        v_actor_type := 'USER';
+    ELSIF v_client_identifier LIKE 'SYSTEM:%' THEN
+        v_actor_type := 'SYSTEM';
+    ELSIF v_client_identifier LIKE 'SERVICE:%' THEN
+        v_actor_type := 'SERVICE';
+    ELSE
+        v_actor_type := 'UNKNOWN';
+    END IF;
+
+    IF p_entity_name = 'USER' THEN
+        EXECUTE IMMEDIATE 'INSERT INTO USER_HISTORY (SOURCE_ID, SOURCE_KEY, OPERATION, CHANGED_AT, ACTOR_TYPE, ACTOR_USER_ID, ACTOR_IDENTIFIER, DB_USER, BUSINESS_ACTION, OLD_ROW, NEW_ROW, PASSWORD_HASH_CHANGED) VALUES (:1, :2, :3, SYSTIMESTAMP, :4, :5, :6, :7, :8, :9, :10, :11)'
+            USING p_source_id, p_source_key, p_operation, v_actor_type, v_actor_user_id, v_client_identifier, v_db_user, v_business_action, p_old_row, p_new_row, p_credentials_changed;
+    ELSE
+        EXECUTE IMMEDIATE 'INSERT INTO ' || v_table_name || ' (SOURCE_ID, SOURCE_KEY, OPERATION, CHANGED_AT, ACTOR_TYPE, ACTOR_USER_ID, ACTOR_IDENTIFIER, DB_USER, BUSINESS_ACTION, OLD_ROW, NEW_ROW) VALUES (:1, :2, :3, SYSTIMESTAMP, :4, :5, :6, :7, :8, :9, :10)'
+            USING p_source_id, p_source_key, p_operation, v_actor_type, v_actor_user_id, v_client_identifier, v_db_user, v_business_action, p_old_row, p_new_row;
+    END IF;
+END;]]></sql>
+        <rollback>
+            <sql dbms="oracle" splitStatements="false"><![CDATA[DROP PROCEDURE WRITE_AUDIT_HISTORY]]></sql>
+        </rollback>
+    </changeSet>
+    <changeSet id="create-user-audit-trigger" author="shopping-cart" context="auth-service" runOnChange="true">
+        <sql dbms="oracle" splitStatements="false"><![CDATA[CREATE OR REPLACE TRIGGER TRG_USERS_AUDIT
+AFTER INSERT OR UPDATE OR DELETE ON USERS
+FOR EACH ROW
+DECLARE
+    v_source_id NUMBER;
+    v_source_key VARCHAR2(400);
+    v_operation VARCHAR2(6);
+    v_old_row CLOB;
+    v_new_row CLOB;
+    v_credentials_changed NUMBER(1);
+BEGIN
+    IF INSERTING THEN
+        v_operation := 'INSERT';
+        v_source_id := :NEW.ID;
+        v_source_key := 'ID=' || TO_CHAR(:NEW.ID);
+        SELECT JSON_OBJECT(
+                    'ID' VALUE :NEW.ID,
+                    'EMAIL' VALUE :NEW.EMAIL,
+                    'FIRST_NAME' VALUE :NEW.FIRST_NAME,
+                    'LAST_NAME' VALUE :NEW.LAST_NAME,
+                    'STATUS' VALUE :NEW.STATUS,
+                    'EMAIL_VERIFIED' VALUE :NEW.EMAIL_VERIFIED,
+                    'CREATED_AT' VALUE :NEW.CREATED_AT,
+                    'UPDATED_AT' VALUE :NEW.UPDATED_AT,
+                    'LAST_LOGIN_AT' VALUE :NEW.LAST_LOGIN_AT
+                    NULL ON NULL RETURNING CLOB
+                )
+        INTO v_new_row
+        FROM DUAL;
+    ELSIF UPDATING THEN
+        v_operation := 'UPDATE';
+        v_source_id := :NEW.ID;
+        v_source_key := 'ID=' || TO_CHAR(:NEW.ID);
+        SELECT JSON_OBJECT(
+                    'ID' VALUE :OLD.ID,
+                    'EMAIL' VALUE :OLD.EMAIL,
+                    'FIRST_NAME' VALUE :OLD.FIRST_NAME,
+                    'LAST_NAME' VALUE :OLD.LAST_NAME,
+                    'STATUS' VALUE :OLD.STATUS,
+                    'EMAIL_VERIFIED' VALUE :OLD.EMAIL_VERIFIED,
+                    'CREATED_AT' VALUE :OLD.CREATED_AT,
+                    'UPDATED_AT' VALUE :OLD.UPDATED_AT,
+                    'LAST_LOGIN_AT' VALUE :OLD.LAST_LOGIN_AT
+                    NULL ON NULL RETURNING CLOB
+                )
+        INTO v_old_row
+        FROM DUAL;
+        SELECT JSON_OBJECT(
+                    'ID' VALUE :NEW.ID,
+                    'EMAIL' VALUE :NEW.EMAIL,
+                    'FIRST_NAME' VALUE :NEW.FIRST_NAME,
+                    'LAST_NAME' VALUE :NEW.LAST_NAME,
+                    'STATUS' VALUE :NEW.STATUS,
+                    'EMAIL_VERIFIED' VALUE :NEW.EMAIL_VERIFIED,
+                    'CREATED_AT' VALUE :NEW.CREATED_AT,
+                    'UPDATED_AT' VALUE :NEW.UPDATED_AT,
+                    'LAST_LOGIN_AT' VALUE :NEW.LAST_LOGIN_AT
+                    NULL ON NULL RETURNING CLOB
+                )
+        INTO v_new_row
+        FROM DUAL;
+    ELSE
+        v_operation := 'DELETE';
+        v_source_id := :OLD.ID;
+        v_source_key := 'ID=' || TO_CHAR(:OLD.ID);
+        SELECT JSON_OBJECT(
+                    'ID' VALUE :OLD.ID,
+                    'EMAIL' VALUE :OLD.EMAIL,
+                    'FIRST_NAME' VALUE :OLD.FIRST_NAME,
+                    'LAST_NAME' VALUE :OLD.LAST_NAME,
+                    'STATUS' VALUE :OLD.STATUS,
+                    'EMAIL_VERIFIED' VALUE :OLD.EMAIL_VERIFIED,
+                    'CREATED_AT' VALUE :OLD.CREATED_AT,
+                    'UPDATED_AT' VALUE :OLD.UPDATED_AT,
+                    'LAST_LOGIN_AT' VALUE :OLD.LAST_LOGIN_AT
+                    NULL ON NULL RETURNING CLOB
+                )
+        INTO v_old_row
+        FROM DUAL;
+    END IF;
+
+    IF INSERTING THEN
+        v_credentials_changed := 1;
+    ELSIF UPDATING THEN
+        IF :OLD.PASSWORD_HASH <> :NEW.PASSWORD_HASH THEN
+            v_credentials_changed := 1;
+        ELSE
+            v_credentials_changed := 0;
+        END IF;
+    ELSE
+        v_credentials_changed := 0;
+    END IF;
+
+    WRITE_AUDIT_HISTORY(
+        p_entity_name => 'USER',
+        p_source_id => v_source_id,
+        p_source_key => v_source_key,
+        p_operation => v_operation,
+        p_old_row => v_old_row,
+        p_new_row => v_new_row,
+        p_credentials_changed => v_credentials_changed
+    );
+END;]]></sql>
+        <rollback>
+            <sql dbms="oracle" splitStatements="false"><![CDATA[DROP TRIGGER TRG_USERS_AUDIT]]></sql>
+        </rollback>
+    </changeSet>
+    <changeSet id="create-role-audit-trigger" author="shopping-cart" context="auth-service" runOnChange="true">
+        <sql dbms="oracle" splitStatements="false"><![CDATA[CREATE OR REPLACE TRIGGER TRG_ROLES_AUDIT
+AFTER INSERT OR UPDATE OR DELETE ON ROLES
+FOR EACH ROW
+DECLARE
+    v_source_id NUMBER;
+    v_source_key VARCHAR2(400);
+    v_operation VARCHAR2(6);
+    v_old_row CLOB;
+    v_new_row CLOB;
+    v_credentials_changed NUMBER(1);
+BEGIN
+    IF INSERTING THEN
+        v_operation := 'INSERT';
+        v_source_id := :NEW.ID;
+        v_source_key := 'ID=' || TO_CHAR(:NEW.ID);
+        SELECT JSON_OBJECT(
+                    'ID' VALUE :NEW.ID,
+                    'NAME' VALUE :NEW.NAME,
+                    'DESCRIPTION' VALUE :NEW.DESCRIPTION,
+                    'CREATED_AT' VALUE :NEW.CREATED_AT,
+                    'UPDATED_AT' VALUE :NEW.UPDATED_AT
+                    NULL ON NULL RETURNING CLOB
+                )
+        INTO v_new_row
+        FROM DUAL;
+    ELSIF UPDATING THEN
+        v_operation := 'UPDATE';
+        v_source_id := :NEW.ID;
+        v_source_key := 'ID=' || TO_CHAR(:NEW.ID);
+        SELECT JSON_OBJECT(
+                    'ID' VALUE :OLD.ID,
+                    'NAME' VALUE :OLD.NAME,
+                    'DESCRIPTION' VALUE :OLD.DESCRIPTION,
+                    'CREATED_AT' VALUE :OLD.CREATED_AT,
+                    'UPDATED_AT' VALUE :OLD.UPDATED_AT
+                    NULL ON NULL RETURNING CLOB
+                )
+        INTO v_old_row
+        FROM DUAL;
+        SELECT JSON_OBJECT(
+                    'ID' VALUE :NEW.ID,
+                    'NAME' VALUE :NEW.NAME,
+                    'DESCRIPTION' VALUE :NEW.DESCRIPTION,
+                    'CREATED_AT' VALUE :NEW.CREATED_AT,
+                    'UPDATED_AT' VALUE :NEW.UPDATED_AT
+                    NULL ON NULL RETURNING CLOB
+                )
+        INTO v_new_row
+        FROM DUAL;
+    ELSE
+        v_operation := 'DELETE';
+        v_source_id := :OLD.ID;
+        v_source_key := 'ID=' || TO_CHAR(:OLD.ID);
+        SELECT JSON_OBJECT(
+                    'ID' VALUE :OLD.ID,
+                    'NAME' VALUE :OLD.NAME,
+                    'DESCRIPTION' VALUE :OLD.DESCRIPTION,
+                    'CREATED_AT' VALUE :OLD.CREATED_AT,
+                    'UPDATED_AT' VALUE :OLD.UPDATED_AT
+                    NULL ON NULL RETURNING CLOB
+                )
+        INTO v_old_row
+        FROM DUAL;
+    END IF;
+
+    WRITE_AUDIT_HISTORY(
+        p_entity_name => 'ROLE',
+        p_source_id => v_source_id,
+        p_source_key => v_source_key,
+        p_operation => CASE WHEN INSERTING THEN 'INSERT' WHEN UPDATING THEN 'UPDATE' ELSE 'DELETE' END,
+        p_old_row => v_old_row,
+        p_new_row => v_new_row,
+        p_credentials_changed => NULL
+    );
+END;]]></sql>
+        <rollback>
+            <sql dbms="oracle" splitStatements="false"><![CDATA[DROP TRIGGER TRG_ROLES_AUDIT]]></sql>
+        </rollback>
+    </changeSet>
+    <changeSet id="create-permission-audit-trigger" author="shopping-cart" context="auth-service" runOnChange="true">
+        <sql dbms="oracle" splitStatements="false"><![CDATA[CREATE OR REPLACE TRIGGER TRG_PERMISSIONS_AUDIT
+AFTER INSERT OR UPDATE OR DELETE ON PERMISSIONS
+FOR EACH ROW
+DECLARE
+    v_source_id NUMBER;
+    v_source_key VARCHAR2(400);
+    v_operation VARCHAR2(6);
+    v_old_row CLOB;
+    v_new_row CLOB;
+    v_credentials_changed NUMBER(1);
+BEGIN
+    IF INSERTING THEN
+        v_operation := 'INSERT';
+        v_source_id := :NEW.ID;
+        v_source_key := 'ID=' || TO_CHAR(:NEW.ID);
+        SELECT JSON_OBJECT(
+                    'ID' VALUE :NEW.ID,
+                    'CODE' VALUE :NEW.CODE,
+                    'DESCRIPTION' VALUE :NEW.DESCRIPTION,
+                    'CREATED_AT' VALUE :NEW.CREATED_AT,
+                    'UPDATED_AT' VALUE :NEW.UPDATED_AT
+                    NULL ON NULL RETURNING CLOB
+                )
+        INTO v_new_row
+        FROM DUAL;
+    ELSIF UPDATING THEN
+        v_operation := 'UPDATE';
+        v_source_id := :NEW.ID;
+        v_source_key := 'ID=' || TO_CHAR(:NEW.ID);
+        SELECT JSON_OBJECT(
+                    'ID' VALUE :OLD.ID,
+                    'CODE' VALUE :OLD.CODE,
+                    'DESCRIPTION' VALUE :OLD.DESCRIPTION,
+                    'CREATED_AT' VALUE :OLD.CREATED_AT,
+                    'UPDATED_AT' VALUE :OLD.UPDATED_AT
+                    NULL ON NULL RETURNING CLOB
+                )
+        INTO v_old_row
+        FROM DUAL;
+        SELECT JSON_OBJECT(
+                    'ID' VALUE :NEW.ID,
+                    'CODE' VALUE :NEW.CODE,
+                    'DESCRIPTION' VALUE :NEW.DESCRIPTION,
+                    'CREATED_AT' VALUE :NEW.CREATED_AT,
+                    'UPDATED_AT' VALUE :NEW.UPDATED_AT
+                    NULL ON NULL RETURNING CLOB
+                )
+        INTO v_new_row
+        FROM DUAL;
+    ELSE
+        v_operation := 'DELETE';
+        v_source_id := :OLD.ID;
+        v_source_key := 'ID=' || TO_CHAR(:OLD.ID);
+        SELECT JSON_OBJECT(
+                    'ID' VALUE :OLD.ID,
+                    'CODE' VALUE :OLD.CODE,
+                    'DESCRIPTION' VALUE :OLD.DESCRIPTION,
+                    'CREATED_AT' VALUE :OLD.CREATED_AT,
+                    'UPDATED_AT' VALUE :OLD.UPDATED_AT
+                    NULL ON NULL RETURNING CLOB
+                )
+        INTO v_old_row
+        FROM DUAL;
+    END IF;
+
+    WRITE_AUDIT_HISTORY(
+        p_entity_name => 'PERMISSION',
+        p_source_id => v_source_id,
+        p_source_key => v_source_key,
+        p_operation => CASE WHEN INSERTING THEN 'INSERT' WHEN UPDATING THEN 'UPDATE' ELSE 'DELETE' END,
+        p_old_row => v_old_row,
+        p_new_row => v_new_row,
+        p_credentials_changed => NULL
+    );
+END;]]></sql>
+        <rollback>
+            <sql dbms="oracle" splitStatements="false"><![CDATA[DROP TRIGGER TRG_PERMISSIONS_AUDIT]]></sql>
+        </rollback>
+    </changeSet>
+    <changeSet id="create-user-role-audit-trigger" author="shopping-cart" context="auth-service" runOnChange="true">
+        <sql dbms="oracle" splitStatements="false"><![CDATA[CREATE OR REPLACE TRIGGER TRG_USER_ROLES_AUDIT
+AFTER INSERT OR UPDATE OR DELETE ON USER_ROLES
+FOR EACH ROW
+DECLARE
+    v_source_id NUMBER;
+    v_source_key VARCHAR2(400);
+    v_operation VARCHAR2(6);
+    v_old_row CLOB;
+    v_new_row CLOB;
+    v_credentials_changed NUMBER(1);
+BEGIN
+    IF INSERTING THEN
+        v_operation := 'INSERT';
+        v_source_id := NULL;
+        v_source_key := 'USER_ID=' || TO_CHAR(:NEW.USER_ID) || ';' || 'ROLE_ID=' || TO_CHAR(:NEW.ROLE_ID);
+        SELECT JSON_OBJECT(
+                    'USER_ID' VALUE :NEW.USER_ID,
+                    'ROLE_ID' VALUE :NEW.ROLE_ID,
+                    'ASSIGNED_AT' VALUE :NEW.ASSIGNED_AT
+                    NULL ON NULL RETURNING CLOB
+                )
+        INTO v_new_row
+        FROM DUAL;
+    ELSIF UPDATING THEN
+        v_operation := 'UPDATE';
+        v_source_id := NULL;
+        v_source_key := 'USER_ID=' || TO_CHAR(:NEW.USER_ID) || ';' || 'ROLE_ID=' || TO_CHAR(:NEW.ROLE_ID);
+        SELECT JSON_OBJECT(
+                    'USER_ID' VALUE :OLD.USER_ID,
+                    'ROLE_ID' VALUE :OLD.ROLE_ID,
+                    'ASSIGNED_AT' VALUE :OLD.ASSIGNED_AT
+                    NULL ON NULL RETURNING CLOB
+                )
+        INTO v_old_row
+        FROM DUAL;
+        SELECT JSON_OBJECT(
+                    'USER_ID' VALUE :NEW.USER_ID,
+                    'ROLE_ID' VALUE :NEW.ROLE_ID,
+                    'ASSIGNED_AT' VALUE :NEW.ASSIGNED_AT
+                    NULL ON NULL RETURNING CLOB
+                )
+        INTO v_new_row
+        FROM DUAL;
+    ELSE
+        v_operation := 'DELETE';
+        v_source_id := NULL;
+        v_source_key := 'USER_ID=' || TO_CHAR(:OLD.USER_ID) || ';' || 'ROLE_ID=' || TO_CHAR(:OLD.ROLE_ID);
+        SELECT JSON_OBJECT(
+                    'USER_ID' VALUE :OLD.USER_ID,
+                    'ROLE_ID' VALUE :OLD.ROLE_ID,
+                    'ASSIGNED_AT' VALUE :OLD.ASSIGNED_AT
+                    NULL ON NULL RETURNING CLOB
+                )
+        INTO v_old_row
+        FROM DUAL;
+    END IF;
+
+    WRITE_AUDIT_HISTORY(
+        p_entity_name => 'USER_ROLE',
+        p_source_id => v_source_id,
+        p_source_key => v_source_key,
+        p_operation => CASE WHEN INSERTING THEN 'INSERT' WHEN UPDATING THEN 'UPDATE' ELSE 'DELETE' END,
+        p_old_row => v_old_row,
+        p_new_row => v_new_row,
+        p_credentials_changed => NULL
+    );
+END;]]></sql>
+        <rollback>
+            <sql dbms="oracle" splitStatements="false"><![CDATA[DROP TRIGGER TRG_USER_ROLES_AUDIT]]></sql>
+        </rollback>
+    </changeSet>
+    <changeSet id="create-role-permission-audit-trigger" author="shopping-cart" context="auth-service" runOnChange="true">
+        <sql dbms="oracle" splitStatements="false"><![CDATA[CREATE OR REPLACE TRIGGER TRG_ROLE_PERMISSIONS_AUDIT
+AFTER INSERT OR UPDATE OR DELETE ON ROLE_PERMISSIONS
+FOR EACH ROW
+DECLARE
+    v_source_id NUMBER;
+    v_source_key VARCHAR2(400);
+    v_operation VARCHAR2(6);
+    v_old_row CLOB;
+    v_new_row CLOB;
+    v_credentials_changed NUMBER(1);
+BEGIN
+    IF INSERTING THEN
+        v_operation := 'INSERT';
+        v_source_id := NULL;
+        v_source_key := 'ROLE_ID=' || TO_CHAR(:NEW.ROLE_ID) || ';' || 'PERMISSION_ID=' || TO_CHAR(:NEW.PERMISSION_ID);
+        SELECT JSON_OBJECT(
+                    'ROLE_ID' VALUE :NEW.ROLE_ID,
+                    'PERMISSION_ID' VALUE :NEW.PERMISSION_ID,
+                    'ASSIGNED_AT' VALUE :NEW.ASSIGNED_AT
+                    NULL ON NULL RETURNING CLOB
+                )
+        INTO v_new_row
+        FROM DUAL;
+    ELSIF UPDATING THEN
+        v_operation := 'UPDATE';
+        v_source_id := NULL;
+        v_source_key := 'ROLE_ID=' || TO_CHAR(:NEW.ROLE_ID) || ';' || 'PERMISSION_ID=' || TO_CHAR(:NEW.PERMISSION_ID);
+        SELECT JSON_OBJECT(
+                    'ROLE_ID' VALUE :OLD.ROLE_ID,
+                    'PERMISSION_ID' VALUE :OLD.PERMISSION_ID,
+                    'ASSIGNED_AT' VALUE :OLD.ASSIGNED_AT
+                    NULL ON NULL RETURNING CLOB
+                )
+        INTO v_old_row
+        FROM DUAL;
+        SELECT JSON_OBJECT(
+                    'ROLE_ID' VALUE :NEW.ROLE_ID,
+                    'PERMISSION_ID' VALUE :NEW.PERMISSION_ID,
+                    'ASSIGNED_AT' VALUE :NEW.ASSIGNED_AT
+                    NULL ON NULL RETURNING CLOB
+                )
+        INTO v_new_row
+        FROM DUAL;
+    ELSE
+        v_operation := 'DELETE';
+        v_source_id := NULL;
+        v_source_key := 'ROLE_ID=' || TO_CHAR(:OLD.ROLE_ID) || ';' || 'PERMISSION_ID=' || TO_CHAR(:OLD.PERMISSION_ID);
+        SELECT JSON_OBJECT(
+                    'ROLE_ID' VALUE :OLD.ROLE_ID,
+                    'PERMISSION_ID' VALUE :OLD.PERMISSION_ID,
+                    'ASSIGNED_AT' VALUE :OLD.ASSIGNED_AT
+                    NULL ON NULL RETURNING CLOB
+                )
+        INTO v_old_row
+        FROM DUAL;
+    END IF;
+
+    WRITE_AUDIT_HISTORY(
+        p_entity_name => 'ROLE_PERMISSION',
+        p_source_id => v_source_id,
+        p_source_key => v_source_key,
+        p_operation => CASE WHEN INSERTING THEN 'INSERT' WHEN UPDATING THEN 'UPDATE' ELSE 'DELETE' END,
+        p_old_row => v_old_row,
+        p_new_row => v_new_row,
+        p_credentials_changed => NULL
+    );
+END;]]></sql>
+        <rollback>
+            <sql dbms="oracle" splitStatements="false"><![CDATA[DROP TRIGGER TRG_ROLE_PERMISSIONS_AUDIT]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
