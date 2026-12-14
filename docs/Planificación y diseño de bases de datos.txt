@@ -375,6 +375,7 @@ Almacena los productos disponibles en el catálogo.
 | PRICE | NUMBER(12,2) | NOT NULL | Precio vigente del producto. |
 | CURRENCY | CHAR(3) | NOT NULL | Código de moneda ISO 4217. |
 | STATUS | VARCHAR2(20) | NOT NULL | Estado: DRAFT, ACTIVE o INACTIVE. |
+| VERSION | NUMBER(10) | NOT NULL, DEFAULT 0 | Versión para control optimista de actualizaciones concurrentes. |
 | CREATED_AT | TIMESTAMP | NOT NULL | Fecha de creación. |
 | UPDATED_AT | TIMESTAMP | NULL | Fecha de modificación. |
 
@@ -384,6 +385,7 @@ Almacena los productos disponibles en el catálogo.
 - CATEGORY_ID tendrá una FK interna hacia CATEGORIES.
 - PRICE no podrá ser negativo.
 - STATUS tendrá una restricción CHECK.
+- VERSION se mapeará con `@Version` en JPA para detectar actualizaciones obsoletas. En el entorno local desechable se define en el changeset de creación y se aplica con `dropAll` seguido de `update`; en entornos persistentes se requiere un changeset nuevo.
 - La disponibilidad física del producto no será administrada aquí; corresponde a Inventory Service.
 
 ### 5.2.3 PRODUCT_IMAGES
@@ -440,6 +442,7 @@ Almacena las existencias de cada producto.
 - PRODUCT_ID será único.
 - Las cantidades no podrán ser negativas.
 - QUANTITY_RESERVED no podrá superar QUANTITY_ON_HAND.
+- VERSION se mapeará con `@Version` en JPA.
 - La cantidad disponible se calculará como:
 
 `QUANTITY_ON_HAND - QUANTITY_RESERVED`
@@ -459,6 +462,7 @@ Almacena las reservas de inventario asociadas a operaciones de compra.
 | ID | NUMBER | PK, Identity | Identificador de la reserva. |
 | ORDER_ID | NUMBER | NULL, UNIQUE | Referencia lógica a ORDER_SERVICE.ORDERS.ID. |
 | STATUS | VARCHAR2(20) | NOT NULL | Estado de la reserva. |
+| VERSION | NUMBER(10) | NOT NULL, DEFAULT 0 | Versión para control optimista de cambios concurrentes. |
 | EXPIRES_AT | TIMESTAMP | NOT NULL | Fecha límite de vigencia de la reserva. |
 | CREATED_AT | TIMESTAMP | NOT NULL | Fecha de creación. |
 | UPDATED_AT | TIMESTAMP | NULL | Fecha de modificación. |
@@ -473,6 +477,8 @@ Estados propuestos:
 ORDER_ID será una referencia lógica, sin FK física hacia Order Service.
 
 Una reserva podrá contener varios productos.
+
+VERSION se mapeará con `@Version` en JPA para proteger las transiciones de estado concurrentes.
 
 ### 5.3.3 INVENTORY_RESERVATION_ITEMS
 
@@ -633,6 +639,7 @@ Almacena la información general de cada orden.
 | ORDER_NUMBER | VARCHAR2(50) | NOT NULL, UNIQUE | Número público de la orden. |
 | CUSTOMER_ID | NUMBER | NOT NULL | Referencia lógica a AUTH_SERVICE.USERS.ID. |
 | STATUS | VARCHAR2(30) | NOT NULL | Estado actual de la orden. |
+| VERSION | NUMBER(10) | NOT NULL, DEFAULT 0 | Versión para control optimista de cambios concurrentes. |
 | CURRENCY | CHAR(3) | NOT NULL | Moneda de la operación. |
 | SUBTOTAL | NUMBER(12,2) | NOT NULL | Importe antes de impuestos, descuentos y envío. |
 | TAX_AMOUNT | NUMBER(12,2) | NOT NULL, DEFAULT 0 | Importe de impuestos. |
@@ -653,6 +660,8 @@ Estados iniciales propuestos:
 - FAILED
 
 Los estados y transiciones válidas deberán definirse en las reglas de negocio.
+
+VERSION se mapeará con `@Version` en JPA para proteger las actualizaciones concurrentes de la orden.
 
 ### 5.5.2 ORDER_ITEMS
 
@@ -792,6 +801,7 @@ Representa la operación de pago asociada a una orden.
 | AMOUNT | NUMBER(12,2) | NOT NULL | Importe del pago. |
 | CURRENCY | CHAR(3) | NOT NULL | Moneda del pago. |
 | STATUS | VARCHAR2(30) | NOT NULL | Estado actual del pago. |
+| VERSION | NUMBER(10) | NOT NULL, DEFAULT 0 | Versión para control optimista de cambios concurrentes. |
 | PAYMENT_PROVIDER | VARCHAR2(100) | NULL | Proveedor de pagos utilizado. |
 | PROVIDER_REFERENCE | VARCHAR2(255) | NULL | Referencia externa del proveedor. |
 | CREATED_AT | TIMESTAMP | NOT NULL | Fecha de creación. |
@@ -811,6 +821,8 @@ ORDER_ID será una referencia lógica sin FK hacia Order Service.
 
 La tabla representa el estado general del pago. Los intentos y operaciones individuales se almacenarán en PAYMENT_TRANSACTIONS.
 
+VERSION se mapeará con `@Version` en JPA para proteger las transiciones de estado concurrentes.
+
 ### 5.6.2 PAYMENT_TRANSACTIONS
 
 Registra las operaciones individuales realizadas sobre un pago.
@@ -821,6 +833,7 @@ Registra las operaciones individuales realizadas sobre un pago.
 | PAYMENT_ID | NUMBER | FK, NOT NULL | Referencia a PAYMENTS.ID. |
 | TRANSACTION_TYPE | VARCHAR2(30) | NOT NULL | Tipo: AUTHORIZATION, CAPTURE, VOID o REFUND. |
 | STATUS | VARCHAR2(30) | NOT NULL | Estado de la transacción. |
+| VERSION | NUMBER(10) | NOT NULL, DEFAULT 0 | Versión para control optimista de actualizaciones concurrentes. |
 | AMOUNT | NUMBER(12,2) | NOT NULL | Importe de la operación. |
 | CURRENCY | CHAR(3) | NOT NULL | Moneda de la operación. |
 | PROVIDER_TRANSACTION_ID | VARCHAR2(255) | NULL | Identificador de la transacción en el proveedor. |
@@ -830,6 +843,8 @@ Registra las operaciones individuales realizadas sobre un pago.
 | UPDATED_AT | TIMESTAMP | NULL | Fecha de modificación. |
 
 Una operación de pago podrá generar varias transacciones, por ejemplo, autorización, captura y reembolso.
+
+VERSION se mapeará con `@Version` en JPA para proteger las actualizaciones concurrentes de una transacción.
 
 ### 5.6.3 IDEMPOTENCY_KEYS
 

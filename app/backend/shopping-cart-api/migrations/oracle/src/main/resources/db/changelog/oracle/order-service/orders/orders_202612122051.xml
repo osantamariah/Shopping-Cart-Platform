@@ -18,6 +18,9 @@
             <column name="STATUS" type="VARCHAR2(30)">
                 <constraints nullable="false"/>
             </column>
+            <column name="VERSION" type="NUMBER(10)" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
             <column name="CURRENCY" type="CHAR(3)">
                 <constraints nullable="false"/>
             </column>

@@ -28,6 +28,9 @@
             <column name="STATUS" type="VARCHAR2(20)">
                 <constraints nullable="false"/>
             </column>
+            <column name="VERSION" type="NUMBER(10)" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
             <column name="CREATED_AT" type="TIMESTAMP">
                 <constraints nullable="false"/>
             </column>

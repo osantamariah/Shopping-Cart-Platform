@@ -21,6 +21,9 @@
             <column name="STATUS" type="VARCHAR2(30)">
                 <constraints nullable="false"/>
             </column>
+            <column name="VERSION" type="NUMBER(10)" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
             <column name="PAYMENT_PROVIDER" type="VARCHAR2(100)"/>
             <column name="PROVIDER_REFERENCE" type="VARCHAR2(255)"/>
             <column name="CREATED_AT" type="TIMESTAMP">

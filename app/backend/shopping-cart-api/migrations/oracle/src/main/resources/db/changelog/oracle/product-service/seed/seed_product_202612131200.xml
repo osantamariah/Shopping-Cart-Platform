@@ -47,10 +47,10 @@ END;
         ]]></sql>
         <sql dbms="oracle" splitStatements="false"><![CDATA[
 INSERT INTO PRODUCTS (
-    ID, CATEGORY_ID, SKU, NAME, DESCRIPTION, PRICE, CURRENCY, STATUS, CREATED_AT, UPDATED_AT
+    ID, CATEGORY_ID, SKU, NAME, DESCRIPTION, PRICE, CURRENCY, STATUS, VERSION, CREATED_AT, UPDATED_AT
 )
 SELECT seed.ID, category.ID, seed.SKU, seed.NAME, seed.DESCRIPTION,
-       seed.PRICE, 'USD', seed.STATUS, seed_time.CREATED_AT, seed_time.CREATED_AT
+       seed.PRICE, 'USD', seed.STATUS, 0, seed_time.CREATED_AT, seed_time.CREATED_AT
 FROM (
     SELECT 2001 ID, 'ELC-001' SKU, 'electronics' CATEGORY_SLUG, 'Wireless Mouse' NAME, 'Wireless optical mouse with adjustable sensitivity.' DESCRIPTION, 24.99 PRICE, 'ACTIVE' STATUS FROM DUAL
     UNION ALL SELECT 2002, 'ELC-002', 'electronics', 'USB-C Hub', 'Compact multiport hub for USB-C devices.', 39.99, 'ACTIVE' FROM DUAL
