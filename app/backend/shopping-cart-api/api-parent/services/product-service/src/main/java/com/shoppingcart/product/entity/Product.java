@@ -2,7 +2,6 @@ package com.shoppingcart.product.entity;
 
 import com.shoppingcart.product.enums.PRODUCT_STATUS;
 import jakarta.persistence.*;
-import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -21,7 +20,7 @@ import java.util.List;
 @Table(name = "PRODUCTS",
         uniqueConstraints = @UniqueConstraint(name = "UQ_PRODUCTS_SKU", columnNames = "SKU"),
         indexes = @Index(name = "IX_PRODUCTS_CATEGORY", columnList = "CATEGORY_ID"))
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@NoArgsConstructor
 @Getter
 @Setter
 public class Product {
@@ -39,7 +38,7 @@ public class Product {
     @OrderBy("displayOrder ASC")
     private List<ProductImage> images = new ArrayList<>();
 
-    @Column(name = "SKU", nullable = false, length = 100)
+    @Column(name = "SKU", nullable = false, length = 100, unique = true)
     private String sku;
 
     @Column(name = "NAME", nullable = false, length = 200)

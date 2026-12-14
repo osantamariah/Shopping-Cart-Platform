@@ -1,7 +1,6 @@
 package com.shoppingcart.product.entity;
 
 import jakarta.persistence.*;
-import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -13,7 +12,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "PRODUCT_IMAGES",
         indexes = @Index(name = "IX_PRODUCT_IMAGES_PRODUCT", columnList = "PRODUCT_ID"))
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@NoArgsConstructor
 @Getter
 @Setter
 public class ProductImage {

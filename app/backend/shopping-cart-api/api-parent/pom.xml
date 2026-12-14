@@ -158,6 +158,13 @@
                                 <version>${mapstruct.version}</version>
                             </path>
 
+                            <!-- Hibernate static JPA metamodel -->
+                            <path>
+                                <groupId>org.hibernate.orm</groupId>
+                                <artifactId>hibernate-jpamodelgen</artifactId>
+                                <version>7.4.15.Final</version>
+                            </path>
+
                         </annotationProcessorPaths>
                     </configuration>
                 </plugin>
