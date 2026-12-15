@@ -30,6 +30,13 @@ public class ProductServiceGlobalErrorHandler {
         return response(HttpStatus.NOT_FOUND, "Resource not found", exception.getMessage(), request, Map.of());
     }
 
+    @ExceptionHandler(InvalidRequestException.class)
+    public ResponseEntity<ProductServiceErrorResponse> handleInvalidRequest(
+            InvalidRequestException exception,
+            HttpServletRequest request) {
+        return response(HttpStatus.BAD_REQUEST, "Bad request", exception.getMessage(), request, Map.of());
+    }
+
     @ExceptionHandler({
             ConflictException.class,
             DataIntegrityViolationException.class,

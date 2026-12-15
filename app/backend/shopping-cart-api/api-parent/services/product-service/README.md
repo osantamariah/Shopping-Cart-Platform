@@ -21,6 +21,9 @@ de implementación, alineados con el diseño actual de base de datos.
   producto.
 - Subida o descarga de imágenes/archivos. Se almacenarán metadatos y URLs; la
   entrega de archivos grandes requiere una decisión posterior de almacenamiento.
+- Importación/exportación masiva de productos. Antes de implementarla se deben
+  definir el formato, los límites del archivo, la atomicidad y el reporte de
+  errores por registro.
 - Caché Redis, eventos Kafka, procesamiento asíncrono o llamadas a otros
   servicios. En esta fase Product Service no tendrá dependencias salientes.
 - Implementación de autenticación. Los endpoints de administración serán solo
@@ -66,14 +69,25 @@ Usar JSON y endpoints versionados. Nunca exponer entidades JPA directamente.
 | --- | --- | --- |
 | Crear producto | `POST /api/v1/products` | `201 Created`, respuesta y encabezado `Location` |
 | Consultar/administrar producto | `GET /api/v1/products/{id}` | Detalle del producto |
+| Listar/administrar productos | `GET /api/v1/products` | Resúmenes filtrables y paginados; incluye estados solicitados |
 | Actualizar producto | `PUT /api/v1/products/{id}` | Representación actualizada |
-| Desactivar producto | `DELETE /api/v1/products/{id}` | `204 No Content` |
+| Desactivar producto | `DELETE /api/v1/products/{id}?expectedVersion={version}` | Soft delete y `204 No Content` |
 | Consultar catálogo | `GET /api/v1/catalog/products` | Resúmenes activos con paginación |
+| Consultar categorías | `GET /api/v1/categories` y `GET /api/v1/categories/{id}` | Categorías activas paginadas o detalle |
+| Administrar metadatos de imágenes | `/api/v1/products/{productId}/images` | Listar, agregar, actualizar o eliminar imágenes por URL |
 
-El catálogo deberá admitir página/tamaño y filtros útiles como categoría y
-búsqueda de texto. Definir un tamaño predeterminado y un máximo; no cargar el
-catálogo completo en memoria. Las consultas de administración podrán incluir
-productos en borrador o inactivos, a diferencia del catálogo público.
+Los listados aceptan filtros como `name`, `sku`, `categoryId`, `status`,
+`minPrice` y `maxPrice`, además de `page`, `size` y `sort`. El tamaño
+predeterminado es 20 para productos y el máximo es 100. Los campos de orden
+permitidos son propiedades escalares ordenables de producto y `category.name`;
+no se permite ordenar por la descripción CLOB ni por la colección de imágenes.
+El catálogo público siempre filtra por `ACTIVE`, aunque las consultas de
+administración pueden solicitar productos en borrador o inactivos.
+
+Las operaciones que modifican imágenes reciben `expectedProductVersion` como
+parámetro de consulta y fuerzan el incremento de la versión del producto para
+detectar actualizaciones concurrentes del agregado. Los endpoints de imágenes
+solo administran metadatos y URLs; no transfieren archivos.
 
 DTOs iniciales sugeridos: `CreateProductRequest`, `UpdateProductRequest`,
 `ProductResponse`, `ProductSummaryResponse` y DTOs de categoría/imagen cuando

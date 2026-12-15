@@ -1,12 +1,12 @@
 package com.shoppingcart.product.service;
 
 import com.shoppingcart.product.dto.CategoryResponse;
-import org.springframework.data.domain.Page;
+import com.shoppingcart.product.dto.PageResponse;
 import org.springframework.data.domain.Pageable;
 
 public interface CategoryService {
 
     CategoryResponse getCategory(Long categoryId);
 
-    Page<CategoryResponse> getActiveCategories(Pageable pageable);
+    PageResponse<CategoryResponse> getActiveCategories(Pageable pageable);
 }

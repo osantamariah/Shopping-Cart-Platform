@@ -6,6 +6,7 @@ import com.shoppingcart.product.entity.Product;
 import com.shoppingcart.product.entity.ProductImage;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
 
 @Mapper(componentModel = "spring")
 public interface ProductImageMapper {
@@ -14,6 +15,11 @@ public interface ProductImageMapper {
     @Mapping(target = "product", source = "product")
     @Mapping(target = "createdAt", ignore = true)
     ProductImage toEntity(ProductImageRequest request, Product product);
+
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "product", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    void updateEntity(ProductImageRequest request, @MappingTarget ProductImage productImage);
 
     ProductImageResponse toResponse(ProductImage productImage);
 }
