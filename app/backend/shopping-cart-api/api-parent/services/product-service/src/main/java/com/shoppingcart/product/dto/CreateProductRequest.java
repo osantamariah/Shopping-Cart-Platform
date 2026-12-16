@@ -15,6 +15,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Getter
 @Setter
@@ -48,4 +49,6 @@ public class CreateProductRequest {
 
     @NotNull(message = "Product status is required.")
     private PRODUCT_STATUS status;
+
+    private List<ProductImageRequest> images;
 }

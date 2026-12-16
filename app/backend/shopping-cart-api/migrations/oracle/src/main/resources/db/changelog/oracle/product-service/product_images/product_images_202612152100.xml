@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.0.xsd">
+    <changeSet id="add-public-id-to-product-images" author="shopping-cart" context="product-service">
+        <addColumn tableName="PRODUCT_IMAGES">
+            <column name="PUBLIC_ID" type="VARCHAR2(500)"/>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

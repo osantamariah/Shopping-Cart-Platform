@@ -10,6 +10,9 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+import java.util.stream.Stream;
+
 @Repository
 public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpecificationExecutor<Product> {
 
@@ -17,4 +20,10 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     @EntityGraph(attributePaths = "category")
     @NonNull
     Page<Product> findAll(@NonNull Specification<Product> specification, @NonNull Pageable pageable);
+
+    @EntityGraph(attributePaths = "category")
+    @NonNull
+    Stream<Product> findAllStream(Pageable pageable);
+
+    Optional<Product> findByName(String name);
 }
