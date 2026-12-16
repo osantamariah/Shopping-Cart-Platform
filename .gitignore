@@ -32,3 +32,9 @@ replay_pid*
 
 # Local demo user credentials
 /docs/seed-users.local.md
+
+# Kilo local config
+.kilo/
+
+# IntelliJ IDEA
+.idea/
