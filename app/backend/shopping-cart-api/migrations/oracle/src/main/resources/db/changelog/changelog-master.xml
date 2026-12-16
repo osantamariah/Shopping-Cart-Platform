@@ -17,6 +17,7 @@
     <include file="oracle/product-service/categories/categories_202612122051.xml" relativeToChangelogFile="true"/>
     <include file="oracle/product-service/products/products_202612122051.xml" relativeToChangelogFile="true"/>
     <include file="oracle/product-service/product_images/product_images_202612122051.xml" relativeToChangelogFile="true"/>
+    <include file="oracle/product-service/product_images/product_images_202612152100.xml" relativeToChangelogFile="true"/>
     <include file="oracle/product-service/history/product_history_202612131100.xml" relativeToChangelogFile="true"/>
     <include file="oracle/product-service/seed/seed_product_202612131200.xml" relativeToChangelogFile="true"/>
 

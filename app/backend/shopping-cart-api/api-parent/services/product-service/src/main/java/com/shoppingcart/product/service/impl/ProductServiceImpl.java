@@ -3,18 +3,22 @@ package com.shoppingcart.product.service.impl;
 import com.shoppingcart.product.dto.CreateProductRequest;
 import com.shoppingcart.product.dto.PageResponse;
 import com.shoppingcart.product.dto.ProductFilter;
+import com.shoppingcart.product.dto.ProductImageRequest;
 import com.shoppingcart.product.dto.ProductResponse;
 import com.shoppingcart.product.dto.ProductSummaryResponse;
 import com.shoppingcart.product.dto.UpdateProductRequest;
 import com.shoppingcart.product.entity.Category;
 import com.shoppingcart.product.entity.Product;
+import com.shoppingcart.product.entity.ProductImage;
 import com.shoppingcart.product.enums.PRODUCT_STATUS;
 import com.shoppingcart.product.exception.ConflictException;
 import com.shoppingcart.product.exception.ResourceNotFoundException;
 import com.shoppingcart.product.mapper.ProductMapper;
 import com.shoppingcart.product.repository.CategoryRepository;
+import com.shoppingcart.product.repository.ProductImageRepository;
 import com.shoppingcart.product.repository.ProductRepository;
 import com.shoppingcart.product.repository.specification.ProductSpecification;
+import com.shoppingcart.product.service.CloudinaryService;
 import com.shoppingcart.product.service.ProductService;
 import com.shoppingcart.product.util.SortValidationUtils;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +35,9 @@ public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final ProductImageRepository productImageRepository;
     private final ProductMapper productMapper;
+    private final CloudinaryService cloudinaryService;
 
     @Override
     @Transactional
@@ -43,6 +49,37 @@ public class ProductServiceImpl implements ProductService {
 
         Product productToSave = productMapper.toEntity(request, category);
         Product savedProduct = productRepository.save(productToSave);
+
+        // Process images if provided
+        if (request.getImages() != null && !request.getImages().isEmpty()) {
+            for (ProductImageRequest imgReq : request.getImages()) {
+                ProductImage image = new ProductImage();
+                image.setProduct(savedProduct);
+                image.setImageUrl(imgReq.getImageUrl());
+                image.setPublicId(imgReq.getPublicId());
+                image.setAltText(imgReq.getAltText());
+                image.setDisplayOrder(imgReq.getDisplayOrder());
+                image.setIsPrimary(imgReq.getIsPrimary());
+
+                // If image was uploaded to temp folder, rename to permanent location
+                if (imgReq.getPublicId() != null && imgReq.getPublicId().startsWith("temp/")) {
+                    String newPublicId = "products/" + savedProduct.getId() + "/"
+                            + imgReq.getPublicId().substring(5);
+                    cloudinaryService.rename(imgReq.getPublicId(), newPublicId);
+                    image.setPublicId(newPublicId);
+                    image.setImageUrl(cloudinaryService.buildUrl(newPublicId));
+                }
+
+                // Handle primary image constraint
+                if (imgReq.getIsPrimary() == 1) {
+                    demoteCurrentPrimary(savedProduct.getId(), null);
+                }
+
+                productImageRepository.save(image);
+            }
+            productImageRepository.flush();
+        }
+
         return productMapper.toResponse(savedProduct);
     }
 
@@ -116,5 +153,14 @@ public class ProductServiceImpl implements ProductService {
         if (!Integer.valueOf(1).equals(category.getActive())) {
             throw new ConflictException("Products can only be assigned to an active category.");
         }
+    }
+
+    private void demoteCurrentPrimary(Long productId, Long imageIdToKeep) {
+        productImageRepository.findByProductIdAndIsPrimary(productId, 1)
+                .filter(currentPrimary -> !Objects.equals(currentPrimary.getId(), imageIdToKeep))
+                .ifPresent(currentPrimary -> {
+                    currentPrimary.setIsPrimary(0);
+                    productImageRepository.flush();
+                });
     }
 }

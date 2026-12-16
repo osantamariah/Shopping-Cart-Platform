@@ -1,5 +1,8 @@
 package com.shoppingcart.product.exception;
 
+import com.shoppingcart.importexport.imports.exception.ImportException;
+import com.shoppingcart.importexport.exports.exception.ExportException;
+import com.shoppingcart.importexport.shared.FormatNotSupportedException;
 import com.shoppingcart.product.dto.ProductServiceErrorResponse;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -37,6 +40,14 @@ public class ProductServiceGlobalErrorHandler {
         return response(HttpStatus.BAD_REQUEST, "Bad request", exception.getMessage(), request, Map.of());
     }
 
+    @ExceptionHandler(StorageException.class)
+    public ResponseEntity<ProductServiceErrorResponse> handleStorageError(
+            StorageException exception,
+            HttpServletRequest request) {
+        return response(HttpStatus.INTERNAL_SERVER_ERROR, "Storage error",
+                "An error occurred while processing the image. Please try again.", request, Map.of());
+    }
+
     @ExceptionHandler({
             ConflictException.class,
             DataIntegrityViolationException.class,
@@ -50,6 +61,27 @@ public class ProductServiceGlobalErrorHandler {
                 ? exception.getMessage()
                 : "The request conflicts with the current resource state.";
         return response(HttpStatus.CONFLICT, "Conflict", detail, request, Map.of());
+    }
+
+    @ExceptionHandler(ImportException.class)
+    public ResponseEntity<ProductServiceErrorResponse> handleImportError(
+            ImportException exception,
+            HttpServletRequest request) {
+        return response(HttpStatus.BAD_REQUEST, "Import failed", exception.getMessage(), request, Map.of());
+    }
+
+    @ExceptionHandler(ExportException.class)
+    public ResponseEntity<ProductServiceErrorResponse> handleExportError(
+            ExportException exception,
+            HttpServletRequest request) {
+        return response(HttpStatus.INTERNAL_SERVER_ERROR, "Export failed", exception.getMessage(), request, Map.of());
+    }
+
+    @ExceptionHandler(FormatNotSupportedException.class)
+    public ResponseEntity<ProductServiceErrorResponse> handleFormatNotSupported(
+            FormatNotSupportedException exception,
+            HttpServletRequest request) {
+        return response(HttpStatus.BAD_REQUEST, "Format not supported", exception.getMessage(), request, Map.of());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

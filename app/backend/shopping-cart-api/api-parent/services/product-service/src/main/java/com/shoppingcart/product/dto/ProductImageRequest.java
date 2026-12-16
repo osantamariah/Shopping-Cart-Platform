@@ -36,4 +36,6 @@ public class ProductImageRequest {
     @Max(value = 1, message = "Primary image flag must be 0 or 1.")
     @Builder.Default
     private Integer isPrimary = 0;
+
+    private String publicId;
 }

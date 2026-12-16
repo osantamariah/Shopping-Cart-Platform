@@ -9,6 +9,7 @@ import com.shoppingcart.product.exception.ResourceNotFoundException;
 import com.shoppingcart.product.mapper.ProductImageMapper;
 import com.shoppingcart.product.repository.ProductImageRepository;
 import com.shoppingcart.product.repository.ProductRepository;
+import com.shoppingcart.product.service.CloudinaryService;
 import com.shoppingcart.product.service.ProductImageService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -27,6 +28,7 @@ public class ProductImageServiceImpl implements ProductImageService {
     private final ProductImageRepository productImageRepository;
     private final ProductImageMapper productImageMapper;
     private final EntityManager entityManager;
+    private final CloudinaryService cloudinaryService;
 
     @Override
     @Transactional(readOnly = true)
@@ -47,6 +49,15 @@ public class ProductImageServiceImpl implements ProductImageService {
         }
 
         ProductImage image = productImageMapper.toEntity(request, product);
+        
+        // If image was uploaded to temp folder, rename to permanent location
+        if (request.getPublicId() != null && request.getPublicId().startsWith("temp/")) {
+            String newPublicId = "products/" + productId + "/" + request.getPublicId().substring(5);
+            cloudinaryService.rename(request.getPublicId(), newPublicId);
+            image.setPublicId(newPublicId);
+            image.setImageUrl(cloudinaryService.buildUrl(newPublicId));
+        }
+
         return productImageMapper.toResponse(productImageRepository.saveAndFlush(image));
     }
 
@@ -59,6 +70,14 @@ public class ProductImageServiceImpl implements ProductImageService {
             demoteCurrentPrimary(productId, imageId);
         }
 
+        // Handle publicId rename if provided and in temp folder
+        if (request.getPublicId() != null && request.getPublicId().startsWith("temp/")) {
+            String newPublicId = "products/" + productId + "/" + request.getPublicId().substring(5);
+            cloudinaryService.rename(request.getPublicId(), newPublicId);
+            image.setPublicId(newPublicId);
+            image.setImageUrl(cloudinaryService.buildUrl(newPublicId));
+        }
+
         productImageMapper.updateEntity(request, image);
         return productImageMapper.toResponse(productImageRepository.saveAndFlush(image));
     }
@@ -67,7 +86,14 @@ public class ProductImageServiceImpl implements ProductImageService {
     @Transactional
     public void deleteProductImage(Long productId, Long imageId, Integer expectedProductVersion) {
         findProductForUpdate(productId, expectedProductVersion);
-        productImageRepository.delete(findImage(productId, imageId));
+        ProductImage image = findImage(productId, imageId);
+        
+        // Delete from Cloudinary if publicId exists
+        if (image.getPublicId() != null) {
+            cloudinaryService.delete(image.getPublicId());
+        }
+        
+        productImageRepository.delete(image);
         productImageRepository.flush();
     }
 

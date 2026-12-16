@@ -13,6 +13,7 @@ public class ProductImageResponse {
 
     private Long id;
     private String imageUrl;
+    private String publicId;
     private String altText;
     private Integer displayOrder;
     private Integer isPrimary;

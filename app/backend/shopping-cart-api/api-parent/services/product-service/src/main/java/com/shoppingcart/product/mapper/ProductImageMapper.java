@@ -21,5 +21,6 @@ public interface ProductImageMapper {
     @Mapping(target = "createdAt", ignore = true)
     void updateEntity(ProductImageRequest request, @MappingTarget ProductImage productImage);
 
+    @Mapping(target = "publicId", source = "productImage.publicId")
     ProductImageResponse toResponse(ProductImage productImage);
 }

@@ -29,6 +29,9 @@ public class ProductImage {
     @Column(name = "IMAGE_URL", nullable = false, length = 1000)
     private String imageUrl;
 
+    @Column(name = "PUBLIC_ID", length = 500)
+    private String publicId;
+
     @Column(name = "ALT_TEXT")
     private String altText;
 
