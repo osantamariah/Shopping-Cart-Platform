@@ -1,0 +1,157 @@
+# Technical Interview Feedback – Oscar Santamaría
+**Posición: Full Stack Java Engineer**
+
+## Fortalezas
+
+Durante la entrevista demostraste buenos fundamentos de Java y Spring Boot, particularmente en arquitectura por capas, programación orientada a objetos, inyección de dependencias, Spring Security, patrones de diseño, manejo de excepciones y pruebas unitarias.
+
+También valoramos positivamente tus conocimientos de Angular, especialmente en el manejo de Observables, Promises y operadores RxJS.
+
+Durante el Code Challenge destacamos tu esfuerzo, perseverancia y capacidad para diseñar y escribir código sin depender de herramientas de inteligencia artificial. La arquitectura planteada demuestra familiaridad con el desarrollo de aplicaciones empresariales utilizando Java y Spring Boot.
+
+De cara a la entrevista técnica con el cliente, recomendamos reforzar las siguientes competencias, prestando especial atención a su implementación práctica y no únicamente a su conocimiento conceptual.
+
+## 1. Java Core y concurrencia — Prioridad alta
+
+- ThreadLocal: funcionamiento, reutilización de threads, limpieza del contexto mediante `remove()` y posibles fugas de información entre peticiones.
+- Diferencias entre `volatile`, `synchronized`, `AtomicInteger` y `ReentrantLock`.
+- Future, CompletableFuture, ExecutorService y ThreadPoolExecutor.
+- Ejecución de operaciones paralelas mediante `supplyAsync()`, `thenCombine()` y `allOf()`.
+- Manejo de timeouts y excepciones en operaciones asíncronas.
+- Race conditions, atomicidad, deadlocks y thread safety.
+- ConcurrentHashMap y colecciones concurrentes.
+- Virtual Threads y principales funcionalidades incorporadas hasta Java 21.
+- Diagnóstico de problemas de memoria mediante heap dumps, thread dumps, Garbage Collector y herramientas de profiling.
+
+## 2. Microservicios, rendimiento y escalabilidad — Prioridad alta
+
+- Dimensionamiento de Thread Pools a partir del volumen de peticiones, latencia y throughput.
+- Aplicación de la Ley de Little para estimar la concurrencia necesaria.
+- Diferencias entre Thread Pool y Database Connection Pool.
+- Configuración de HikariCP considerando múltiples instancias o pods.
+- Implementación práctica de Circuit Breaker, Retry, Bulkhead, Timeout y Fallback.
+- Idempotencia en operaciones críticas, especialmente pagos y procesamiento de órdenes.
+- Optimistic Locking y Pessimistic Locking.
+- Procesamiento asíncrono de grandes volúmenes de información.
+- Descarga eficiente y segura de archivos grandes mediante streaming.
+- Diagnóstico de errores HTTP 500 y problemas de rendimiento en producción.
+
+Es importante practicar escenarios en los que múltiples usuarios ejecutan operaciones simultáneamente y explicar cómo garantizar la consistencia de la información.
+
+## 3. Spring Boot — Prioridad alta
+
+- Gestión de caché mediante Redis.
+- Invalidación y actualización de caché utilizando `@CacheEvict`, `@CachePut`, `@Cacheable` y `CacheManager`.
+- Consistencia de caché en arquitecturas con múltiples instancias.
+- Concurrencia y seguridad de los Beans Singleton.
+- Funcionamiento interno de `@Transactional` y proxies de Spring.
+- Propagación de transacciones: REQUIRED, REQUIRES_NEW y NESTED.
+- Self-invocation y comportamiento del rollback.
+- Validaciones mediante Jakarta Bean Validation.
+- Manejo centralizado de excepciones y códigos HTTP.
+- Problema N+1 en Hibernate y estrategias para resolverlo.
+- Pruebas de integración mediante MockMvc, Testcontainers y WireMock.
+
+## 4. MongoDB — Prioridad alta
+
+Recomendamos dedicar especial atención a esta tecnología, ampliando tu experiencia actual mediante ejercicios prácticos.
+
+- Operaciones CRUD y MongoRepository.
+- Actualizaciones atómicas mediante `$set` y `$inc`.
+- Actualización de elementos dentro de arrays mediante `$`, `$[]` y `$[element]`.
+- Utilización de `updateOne()`, `updateMany()` y `arrayFilters`.
+- Control de concurrencia mediante actualizaciones condicionales.
+- Índices simples y compuestos.
+- Optimización de consultas mediante `explain()` y `executionStats`.
+- Aggregation Pipeline: `$match`, `$group`, `$project`, `$lookup` y `$unwind`.
+- Embedded Documents frente a References.
+- Transacciones, atomicidad y consistencia de datos.
+
+Debes estar preparado para escribir consultas y operaciones directamente sobre MongoDB, además de explicar cómo integrarlas con Spring Boot.
+
+## 5. Angular y Frontend — Prioridad alta
+
+Aunque demostraste conocimientos favorables de RxJS, recomendamos profundizar en el diagnóstico, rendimiento y arquitectura de aplicaciones Frontend.
+
+- Diferencias entre `switchMap`, `mergeMap`, `concatMap` y `exhaustMap`.
+- Implementación de búsquedas dinámicas mediante `debounceTime()` y `distinctUntilChanged()`.
+- Prevención de Memory Leaks.
+- Gestión del ciclo de vida de componentes y suscripciones.
+- Uso de `AsyncPipe`, `takeUntil()` y `takeUntilDestroyed()`.
+- Change Detection, OnPush y Signals.
+- Optimización de tablas con miles de registros mediante virtualización y paginación.
+- Diagnóstico de rendimiento mediante Chrome DevTools.
+- Event Loop, Promises y operaciones asíncronas en JavaScript.
+- Seguridad Frontend: XSS, CSRF y CORS.
+- Interceptors, Guards y gestión del estado.
+
+## 6. Patrones de diseño y arquitectura — Prioridad media-alta
+
+Reforzar principalmente la implementación práctica de los siguientes patrones:
+
+- Strategy Pattern.
+- Factory Pattern.
+- Circuit Breaker y Bulkhead.
+- Saga Pattern y transacciones compensatorias.
+- Transactional Outbox Pattern.
+- Arquitectura hexagonal, puertos y adaptadores.
+- Principios SOLID.
+
+También recomendamos estudiar Kafka, especialmente Consumer Groups, particiones, offsets, procesamiento de mensajes duplicados, consumidores idempotentes y consistencia de datos entre microservicios.
+
+## 7. Code Challenge y Live Coding — Prioridad alta
+
+La estructura arquitectónica que planteaste durante el ejercicio fue positiva. Sin embargo, recomendamos mejorar los siguientes aspectos para futuras evaluaciones:
+
+- Leer completamente el enunciado antes de comenzar la implementación.
+- Identificar los requerimientos funcionales y el contrato de la API.
+- Priorizar una solución funcional antes de incorporar componentes arquitectónicos adicionales.
+- Mantener consistencia en los tipos de datos y nombres de atributos.
+- Implementar correctamente las restricciones de unicidad y validaciones.
+- Compilar el código de manera incremental.
+- Ejecutar los tests disponibles durante el desarrollo.
+- Verificar escenarios exitosos y escenarios de error.
+- Mejorar la gestión del tiempo durante ejercicios de programación.
+- Familiarizarte con Visual Studio Code, Maven Wrapper y la ejecución de aplicaciones desde la terminal.
+
+Recomendamos repetir el ejercicio de Shopping Cart REST API de manera autónoma, asegurándote de que la aplicación compile, funcione correctamente y supere todas las pruebas proporcionadas.
+
+Continúa practicando ejercicios sin asistencia de IA generativa para fortalecer tu fluidez y autonomía en Java.
+
+## 8. DevOps y Kubernetes — Prioridad media
+
+- Creación de Dockerfiles para aplicaciones Spring Boot.
+- Construcción y publicación de imágenes Docker.
+- Implementación de pipelines CI/CD mediante Jenkins.
+- Creación de manifiestos de Kubernetes.
+- Pods, Deployments, Services, ConfigMaps y Secrets.
+- Readiness Probes y Liveness Probes.
+- Helm Charts.
+- Diagnóstico de problemas mediante `kubectl logs`, `kubectl describe` y `kubectl get`.
+
+El objetivo es pasar del conocimiento conceptual del flujo de despliegue a la capacidad de implementarlo y diagnosticarlo personalmente.
+
+## 9. Herramientas de desarrollo asistido por IA — Conocimiento complementario
+
+Considerando tu experiencia previa con Augment, Claude y GitHub Copilot, recomendamos ampliar tus conocimientos en:
+
+- Configuración y funcionamiento del Model Context Protocol (MCP).
+- Diferencias entre agentes, herramientas y MCP Servers.
+- Skills y sus aplicaciones dentro del ciclo de desarrollo.
+- Hooks para automatizar validaciones y tareas.
+- Rules y archivos de instrucciones como `CLAUDE.md` y `AGENTS.md`.
+- Planificación, implementación y revisión de código mediante agentes.
+- Seguridad, permisos y protección de información empresarial.
+- Validación del código generado mediante pruebas automatizadas y análisis estático.
+
+Este bloque tiene carácter complementario y está orientado al aprovechamiento responsable de las herramientas de IA en ingeniería de software, no al desarrollo de aplicaciones de inteligencia artificial como requisito principal de la posición.
+
+## Recomendaciones finales
+
+Para afrontar satisfactoriamente la entrevista con el cliente, recomendamos que tu preparación sea principalmente práctica.
+
+No te limites a estudiar las definiciones de cada tecnología. Debes estar preparado para explicar cómo implementarías una solución, qué clases, métodos, anotaciones u operadores utilizarías, cómo reaccionaría ante fallos y cómo garantizarías su funcionamiento bajo condiciones de concurrencia y alta demanda.
+
+Valoramos positivamente tu actitud, transparencia, disposición para aprender y los fundamentos técnicos que demostraste durante la entrevista. Consideramos que reforzar estas competencias contribuirá significativamente a mejorar tu desempeño en futuras evaluaciones técnicas.
+
+Muchos éxitos en tu preparación.

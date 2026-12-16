@@ -1,0 +1,17 @@
+1. Comparación entre CV, LinkedIn y feedback técnico
+Competencia	CV	Feedback técnico	Evaluación
+Java	10+ años de experiencia	Buenos fundamentos de Java y POO	✅ Consistente
+Spring Boot	Experiencia en múltiples proyectos	Buenos fundamentos, aspectos avanzados por reforzar	✅ Consistente
+Spring Security	Experiencia en Avantica	Conocimientos positivos	✅ Consistente
+REST APIs	Desarrollo en distintas empresas	Arquitectura empresarial favorable	✅ Consistente
+Microservicios	Experiencia extensa	Requiere reforzar escalabilidad y resiliencia	🟡 Profundidad por validar
+Angular	Experiencia en varios proyectos	Buen manejo de Observables, Promises y RxJS	✅ Consistente
+React	Experiencia en Gorilla Logic	No evaluado específicamente	🟡 Sin contradicción
+MongoDB	No aparece en Skills	Requiere práctica adicional	✅ No exagera experiencia
+AWS	Experiencia en diferentes proyectos	No evaluado directamente	🟡 Sin validación técnica
+Docker	Experiencia en despliegues	Requiere reforzar implementación práctica	🟡 Precaución
+Kubernetes	Experiencia en despliegues	Requiere reforzar implementación y diagnóstico	🟡 Precaución
+Jenkins	Experiencia en CI/CD	Requiere reforzar pipelines	🟡 Precaución
+Concurrencia	No declara nivel avanzado	Requiere reforzar varios conceptos	✅ Sin contradicción
+Testing	JUnit y Mockito	Requiere mejorar ejecución de tests en live coding	🟡 Compatible
+Inglés	Advanced (C1)	No evaluado en el feedback compartido	🟡 Pendiente de validación
