@@ -9,11 +9,31 @@ import java.util.Set;
 
 public final class SortValidationUtils {
 
+    private static final String PRODUCT_ID = "id";
+    private static final String PRODUCT_SKU = "sku";
+    private static final String PRODUCT_NAME = "name";
+    private static final String PRODUCT_PRICE = "price";
+    private static final String PRODUCT_CURRENCY = "currency";
+    private static final String PRODUCT_STATUS = "status";
+    private static final String PRODUCT_VERSION = "version";
+    private static final String PRODUCT_CREATED_AT = "createdAt";
+    private static final String PRODUCT_UPDATED_AT = "updatedAt";
+    private static final String PRODUCT_CATEGORY_NAME = "category.name";
+
+    private static final String CATEGORY_ID = "id";
+    private static final String CATEGORY_NAME = "name";
+    private static final String CATEGORY_SLUG = "slug";
+    private static final String CATEGORY_ACTIVE = "active";
+    private static final String CATEGORY_CREATED_AT = "createdAt";
+    private static final String CATEGORY_UPDATED_AT = "updatedAt";
+
     public static final Set<String> PRODUCT_SORTABLE_PROPERTIES = Set.of(
-            "id", "sku", "name", "price", "currency", "status", "version",
-            "createdAt", "updatedAt", "category.name");
+            PRODUCT_ID, PRODUCT_SKU, PRODUCT_NAME, PRODUCT_PRICE, PRODUCT_CURRENCY,
+            PRODUCT_STATUS, PRODUCT_VERSION, PRODUCT_CREATED_AT, PRODUCT_UPDATED_AT, PRODUCT_CATEGORY_NAME);
+
     public static final Set<String> CATEGORY_SORTABLE_PROPERTIES = Set.of(
-            "id", "name", "slug", "active", "createdAt", "updatedAt");
+            CATEGORY_ID, CATEGORY_NAME, CATEGORY_SLUG, CATEGORY_ACTIVE,
+            CATEGORY_CREATED_AT, CATEGORY_UPDATED_AT);
 
     private SortValidationUtils() {
     }

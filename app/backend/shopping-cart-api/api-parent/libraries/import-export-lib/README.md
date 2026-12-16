@@ -12,67 +12,61 @@ A generic, extensible CSV/JSONL import-export library for business entities in t
 - **Validation rules**: Built-in validators + custom rules
 - **Duplicate detection**: In-memory detection within file
 - **Batch transactions**: Configurable batch size for database operations
-- **Streaming export**: Write directly to HTTP response without materializing in memory
-
-## Architecture
-
-```
-┌─────────────────────────────────────────────────────────────┐
-                    ImportExportService
-                         │
-        ┌────────────────┼────────────────┐
-        ▼                ▼                ▼
-   ┌─────────┐      ┌─────────┐      ┌─────────┐
-   │   CSV   │      │  JSONL  │      │  XLSX   │  (future)
-   │Provider │      │Provider │      │Provider │
-   └─────────┘      └─────────┘      └─────────┘
-        │                │                │
-        └────────────────┼────────────────┘
-                         ▼
-              ┌─────────────────────┐
-              │ Entity Configuration │
-              │  (per business type) │
-              └─────────────────────┘
-```
+- **Streaming export**: Write directly to output stream without materializing in memory
 
 ## Module Structure
 
 ```
 import-export-lib/
-├── api/                    # Public API interfaces
-│   ├── ImportService.java
-│   ├── ExportService.java
-│   ├── ImportFormat.java
-│   ├── ExportFormat.java
-│   ├── CsvDelimiter.java
-│   ├── ImportOptions.java
-│   ├── ExportOptions.java
-│   ├── ImportResult.java
-│   └── ExportResult.java
-├── spi/                    # Service Provider Interface
-│   ├── ImportFormatProvider.java
-│   └── ExportFormatProvider.java
-├── csv/                    # CSV implementation
-│   ├── CsvImportFormatProvider.java
-│   └── CsvExportFormatProvider.java
-├── jsonl/                  # JSONL implementation
-│   ├── JsonlImportFormatProvider.java
-│   └── JsonlExportFormatProvider.java
-├── config/                 # Entity configuration
-│   ├── EntityImportConfig.java
-│   ├── EntityExportConfig.java
-│   ├── ColumnMapping.java
-│   └── ImportExportLibConfig.java
-├── validation/             # Validation utilities
-│   ├── ImportValidator.java
-│   ├── ValidationRule.java
-│   └── DuplicateDetector.java
-├── exception/              # Custom exceptions
-│   ├── ImportException.java
-│   ├── ExportException.java
-│   └── FormatNotSupportedException.java
-└── util/                   # Utilities
-    └── CsvUtils.java
+├── pom.xml
+├── README.md
+└── src/main/java/com/shoppingcart/importexport/
+    ├── shared/
+    │   ├── ColumnMapping.java
+    │   ├── CsvDelimiter.java
+    │   ├── CsvUtils.java
+    │   └── FormatNotSupportedException.java
+    ├── imports/
+    │   ├── api/
+    │   │   ├── ImportFormat.java
+    │   │   ├── ImportOptions.java
+    │   │   ├── ImportResult.java
+    │   │   ├── ImportService.java
+    │   │   └── ImportServiceImpl.java
+    │   ├── config/
+    │   │   ├── EntityImportConfig.java
+    │   │   └── ImportLibConfig.java
+    │   ├── exception/
+    │   │   └── ImportException.java
+    │   ├── spi/
+    │   │   └── ImportFormatProvider.java
+    │   ├── validation/
+    │   │   ├── DuplicateDetector.java
+    │   │   ├── ImportValidator.java
+    │   │   └── ValidationRule.java
+    │   └── formats/
+    │       ├── csv/
+    │       │   └── CsvImportFormatProvider.java
+    │       └── jsonl/
+    │           └── JsonlImportFormatProvider.java
+    └── exports/
+        ├── api/
+        │   ├── ExportFormat.java
+        │   ├── ExportOptions.java
+        │   ├── ExportResult.java
+        │   └── ExportService.java
+        ├── config/
+        │   ├── EntityExportConfig.java
+        │   └── ExportLibConfig.java
+        ├── exception/
+        │   └── ExportException.java
+        ├── spi/
+        │   └── ExportFormatProvider.java
+        └── formats/
+            ├── csv/
+            │   └── CsvExportFormatProvider.java
+            └── jsonl/
+                └── JsonlExportFormatProvider.java
 ```
 
 ## Quick Start
@@ -91,8 +85,7 @@ import-export-lib/
 
 ```java
 @Component
-public class ProductCsvConfig implements EntityImportConfig<ProductImportDto>, 
-                                          EntityExportConfig<ProductExportDto, Product> {
+public class ProductCsvConfig implements EntityImportConfig, EntityExportConfig<Product> {
 
     @Override
     public String getEntityName() {
@@ -104,7 +97,7 @@ public class ProductCsvConfig implements EntityImportConfig<ProductImportDto>,
         return List.of(
             ColumnMapping.simple("Product Name", "name", true),
             ColumnMapping.simple("Category", "categorySlug", true),
-            ColumnMapping.withParser("Price", "price", true, 
+            ColumnMapping.withParser("Price", "price", true,
                 value -> new BigDecimal(value)),
             ColumnMapping.simple("Currency", "currency", true),
             ColumnMapping.simple("Status", "status", true)
@@ -113,20 +106,20 @@ public class ProductCsvConfig implements EntityImportConfig<ProductImportDto>,
 
     @Override
     public String getUniqueKey() {
-        return "name";  // Upsert by product name
+        return "name";
     }
 
     @Override
-    public ProductImportDto resolveReferences(ProductImportDto dto) {
-        // Resolve category slug to ID
-        Category category = categoryRepository.findBySlug(dto.getCategorySlug())
-            .orElseThrow(() -> new IllegalArgumentException("Category not found: " + dto.getCategorySlug()));
-        dto.setCategoryId(category.getId());
-        return dto;
+    public Map<String, Object> resolveReferences(Map<String, Object> row) {
+        String slug = (String) row.get("categorySlug");
+        Category category = categoryRepository.findBySlug(slug)
+            .orElseThrow(() -> new IllegalArgumentException("Category not found: " + slug));
+        row.put("categoryId", category.getId());
+        return row;
     }
 
     @Override
-    public List<ValidationRule<ProductImportDto>> getValidationRules() {
+    public List<ValidationRule<?>> getValidationRules() {
         return List.of(
             ImportValidator.rule()
                 .field("name")
@@ -134,34 +127,50 @@ public class ProductCsvConfig implements EntityImportConfig<ProductImportDto>,
                 .build(),
             ImportValidator.rule()
                 .field("price")
-                .predicate(v -> v != null && ((BigDecimal)v).compareTo(BigDecimal.ZERO) >= 0)
+                .predicate(v -> v instanceof BigDecimal b && b.compareTo(BigDecimal.ZERO) >= 0)
                 .message("Price must be >= 0")
                 .build()
         );
     }
 
     @Override
-    public ProductImportDto upsert(ProductImportDto dto) {
-        return productRepository.findByName(dto.getName())
+    public void upsert(Map<String, Object> row) {
+        String name = (String) row.get("name");
+        Long categoryId = (Long) row.get("categoryId");
+        BigDecimal price = (BigDecimal) row.get("price");
+        String currency = (String) row.get("currency");
+        String status = (String) row.get("status");
+
+        productRepository.findByName(name)
             .map(existing -> {
-                // Update existing
-                existing.setPrice(dto.getPrice());
-                existing.setCategoryId(dto.getCategoryId());
-                return productRepository.save(existing);
+                existing.setCategory(categoryRepository.getReferenceById(categoryId));
+                existing.setPrice(price);
+                existing.setCurrency(currency);
+                existing.setStatus(ProductStatus.valueOf(status));
+                return productRepository.saveAndFlush(existing);
             })
-            .orElseGet(() -> productRepository.save(dto.toEntity()));
+            .orElseGet(() -> {
+                Category category = categoryRepository.getReferenceById(categoryId);
+                Product product = new Product();
+                product.setName(name);
+                product.setCategory(category);
+                product.setPrice(price);
+                product.setCurrency(currency);
+                product.setStatus(ProductStatus.valueOf(status));
+                return productRepository.saveAndFlush(product);
+            });
     }
 
     // Export config
     @Override
-    public ProductExportDto toExportDto(Product entity) {
-        return ProductExportDto.builder()
-            .name(entity.getName())
-            .category(entity.getCategory().getName())  // Export name, not ID
-            .price(entity.getPrice())
-            .currency(entity.getCurrency())
-            .status(entity.getStatus())
-            .build();
+    public Map<String, Object> toExportMap(Product entity) {
+        return Map.of(
+            "name", entity.getName(),
+            "category", entity.getCategory().getName(),
+            "price", entity.getPrice(),
+            "currency", entity.getCurrency(),
+            "status", entity.getStatus()
+        );
     }
 
     @Override
@@ -179,23 +188,24 @@ public class ProductCsvConfig implements EntityImportConfig<ProductImportDto>,
 @RequiredArgsConstructor
 public class ProductImportExportController {
 
-    private final ImportExportService importExportService;
+    private final ImportService importService;
+    private final ExportService exportService;
     private final ProductCsvConfig productConfig;
 
     @PostMapping("/import/validate")
     public ResponseEntity<ImportResult> validateImport(
             @RequestParam("file") MultipartFile file,
             @RequestParam(required = false) String delimiter) {
-        
+
         ImportOptions options = ImportOptions.builder()
             .format(ImportFormat.CSV)
             .delimiter(parseDelimiter(delimiter))
             .validateOnly(true)
             .build();
 
-        ImportResult result = importExportService.validate(
+        ImportResult result = importService.validate(
             file.getInputStream(), productConfig, options);
-        
+
         return ResponseEntity.ok(result);
     }
 
@@ -203,16 +213,16 @@ public class ProductImportExportController {
     public ResponseEntity<ImportResult> commitImport(
             @RequestParam("file") MultipartFile file,
             @RequestParam(required = false) String delimiter) {
-        
+
         ImportOptions options = ImportOptions.builder()
             .format(ImportFormat.CSV)
             .delimiter(parseDelimiter(delimiter))
-            .atomic(false)  // Batch commit
+            .atomic(false)
             .build();
 
-        ImportResult result = importExportService.importData(
+        ImportResult result = importService.importData(
             file.getInputStream(), productConfig, options);
-        
+
         return ResponseEntity.ok(result);
     }
 
@@ -220,9 +230,9 @@ public class ProductImportExportController {
     public void exportProducts(HttpServletResponse response,
                                @RequestParam(required = false) String format,
                                @RequestParam(required = false) String delimiter) {
-        
+
         response.setContentType("text/csv");
-        response.setHeader("Content-Disposition", 
+        response.setHeader("Content-Disposition",
             "attachment; filename=products.csv");
 
         ExportOptions options = ExportOptions.builder()
@@ -230,7 +240,7 @@ public class ProductImportExportController {
             .delimiter(parseDelimiter(delimiter))
             .build();
 
-        importExportService.export(response.getOutputStream(), productConfig, options);
+        exportService.export(response.getOutputStream(), productConfig, options);
     }
 }
 ```
@@ -239,18 +249,18 @@ public class ProductImportExportController {
 
 ```
 1. User uploads file via UI
-       │
-       ▼
+   │
+   ▼
 2. POST /import/validate
-   → Backend parses, validates, resolves references
+   → ImportService.validate() parses, validates, resolves references
    → Returns: { valid: true, errors: [], preview: [...] }
-       │
-       ▼
+   │
+   ▼
 3. Frontend shows preview, enables "Import" button
-       │
-       ▼
+   │
+   ▼
 4. User clicks "Import" → POST /import/commit (same file)
-   → Backend re-parses, imports in batches
+   → ImportService.importData() re-parses, imports in batches
    → Returns: { valid: true, totalRows: 100, validRows: 100 }
 ```
 
@@ -279,20 +289,29 @@ public class ProductImportExportController {
 | includeHeader | true | Include header row |
 | pageSize | 500 | Rows per database page |
 
+### Supported Formats
+
+| Format | Import | Export | Extensions |
+|--------|--------|--------|------------|
+| CSV | Yes | Yes | .csv |
+| JSONL | Yes | Yes | .jsonl |
+
+XLSX is not currently supported. `ImportFormat` and `ExportFormat` enums contain only `CSV` and `JSONL`.
+
 ## Adding New Formats
 
 1. Implement `ImportFormatProvider` and/or `ExportFormatProvider`
-2. Register as Spring `@Component`
-3. Add format to `ImportFormat`/`ExportFormat` enums
-4. No changes to existing code required
+2. Register as a Spring `@Bean` in a `@Configuration` class (see `ImportLibConfig` / `ExportLibConfig`)
+3. Add the format to the `ImportFormat` / `ExportFormat` enum if needed
+4. No changes to existing service code required
 
-Example for Excel (future):
+Example:
 ```java
 @Component
 public class XlsxImportFormatProvider implements ImportFormatProvider {
     @Override public ImportFormat getFormat() { return ImportFormat.XLSX; }
     @Override public Set<String> getSupportedExtensions() { return Set.of("xlsx"); }
-    // ... implement parseAndValidate, parseAndImport
+    // implement parseAndValidate, parseAndImport
 }
 ```
 
@@ -340,35 +359,57 @@ ImportResult contains detailed errors:
 }
 ```
 
+ExportResult:
+```json
+{
+  "totalRows": 1000,
+  "exportedRows": 1000,
+  "format": "CSV",
+  "delimiter": "COMMA",
+  "encoding": "UTF-8"
+}
+```
+
 ## Thread Safety
 
 - All services are **stateless singletons**
-- `DuplicateDetector` uses `ConcurrentHashMap` for thread-safe duplicate tracking
+- `DuplicateDetector` uses `ConcurrentHashMap.newKeySet()` for thread-safe duplicate tracking
 - No mutable shared state
 - Safe for concurrent requests
 
+## Build
+
+Maven module. Build from the parent:
+
+```bash
+mvn -pl api-parent/libraries/import-export-lib install
+```
+
 ## Testing
 
-```java
-@SpringBootTest
-class ProductImportTest {
+Unit tests cover CSV/JSONL format providers, import/export services, validation, duplicate detection, column mapping, and delimiter detection. Run tests with:
 
-    @Autowired ImportExportService importExportService;
-    @Autowired ProductCsvConfig productConfig;
-
-    @Test
-    void shouldImportValidCsv() {
-        String csv = "Product Name,Category,Price,Currency,Status\n" +
-                     "Laptop,Electronics,999.99,USD,ACTIVE";
-        
-        ImportResult result = importExportService.importData(
-            new ByteArrayInputStream(csv.getBytes()),
-            productConfig,
-            ImportOptions.defaults()
-        );
-
-        assertTrue(result.valid());
-        assertEquals(1, result.validRows());
-    }
-}
+```bash
+mvn -pl api-parent/libraries/import-export-lib test
 ```
+
+## Code Coverage (Jacoco)
+
+JaCoCo generates bytecode coverage reports. Run tests and generate the report:
+
+```bash
+mvn -pl api-parent/libraries/import-export-lib verify
+```
+
+Or generate only the report after tests have run:
+
+```bash
+mvn -pl api-parent/libraries/import-export-lib jacoco:report
+```
+
+Reports:
+
+- HTML: `api-parent/libraries/import-export-lib/target/site/jacoco/index.html`
+- XML (CI): `api-parent/libraries/import-export-lib/target/site/jacoco/jacoco.xml`
+
+Coverage is report-only; no thresholds are enforced. The goal is 100% coverage where possible.

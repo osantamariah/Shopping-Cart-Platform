@@ -63,7 +63,10 @@ public class CsvImportFormatProvider implements ImportFormatProvider {
 
     private ImportResult process(InputStream input, EntityImportConfig config, ImportOptions options, boolean validateOnly) {
         try (BufferedInputStream bis = new BufferedInputStream(input)) {
-            // Detect delimiter from first 1KB
+            // Streaming: BufferedInputStream + CSVParser read the file row-by-row.
+            // This keeps memory usage constant regardless of file size — no loading the
+            // entire file into memory at once.
+            bis.mark(1024);
             byte[] sample = bis.readNBytes(Math.min(1024, bis.available()));
             bis.reset();
 
@@ -75,11 +78,10 @@ public class CsvImportFormatProvider implements ImportFormatProvider {
                     .setSkipHeaderRecord(true)
                     .setTrim(true)
                     .setIgnoreEmptyLines(true)
-                    .build();
+                    .get();
 
-            try (CSVParser parser = new CSVParser(
-                    new InputStreamReader(bis, options.encoding()),
-                    format)) {
+            try (CSVParser parser = format.parse(
+                    new InputStreamReader(bis, options.encoding()))) {
 
                 List<String> headers = parser.getHeaderNames();
                 validateHeaders(headers, config.getColumnMappings());
@@ -126,9 +128,7 @@ public class CsvImportFormatProvider implements ImportFormatProvider {
                         }
 
                         if (!validateOnly) {
-                            @SuppressWarnings("unchecked")
-                            Map<String, Object> dto = rowData;
-                            Map<String, Object> resolved = config.resolveReferences(dto);
+                            Map<String, Object> resolved = config.resolveReferences(rowData);
                             config.upsert(resolved);
                         }
                     } else {
@@ -136,13 +136,15 @@ public class CsvImportFormatProvider implements ImportFormatProvider {
                     }
                 }
 
-                if (validateOnly || errors.isEmpty()) {
+                if (errors.isEmpty()) {
                     return ImportResult.valid(totalRows, validRows, preview, delimiter.name(), options.encoding().name());
                 } else {
                     return ImportResult.invalid(totalRows, validRows, errors, delimiter.name(), options.encoding().name());
                 }
 
             }
+        } catch (ImportException e) {
+            throw e;
         } catch (Exception e) {
             throw new ImportException("Failed to process CSV import", e);
         }

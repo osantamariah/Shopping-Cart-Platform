@@ -45,8 +45,11 @@ public record ColumnMapping(
      * @param parser    the parser function
      * @return a new ColumnMapping
      */
-    public static ColumnMapping withParser(String header, String fieldPath, boolean required,
-                                           Function<String, Object> parser) {
+    public static ColumnMapping withParser(
+            String header,
+            String fieldPath,
+            boolean required,
+            Function<String, Object> parser) {
         return new ColumnMapping(
                 header,
                 fieldPath,
@@ -65,8 +68,11 @@ public record ColumnMapping(
      * @param formatter  the formatter function
      * @return a new ColumnMapping
      */
-    public static ColumnMapping withFormatter(String header, String fieldPath, boolean required,
-                                              Function<Object, String> formatter) {
+    public static ColumnMapping withFormatter(
+            String header,
+            String fieldPath,
+            boolean required,
+            Function<Object, String> formatter) {
         return new ColumnMapping(
                 header,
                 fieldPath,
@@ -86,9 +92,12 @@ public record ColumnMapping(
      * @param formatter  the formatter function
      * @return a new ColumnMapping
      */
-    public static ColumnMapping full(String header, String fieldPath, boolean required,
-                                     Function<String, Object> parser,
-                                     Function<Object, String> formatter) {
+    public static ColumnMapping full(
+            String header,
+            String fieldPath,
+            boolean required,
+            Function<String, Object> parser,
+            Function<Object, String> formatter) {
         return new ColumnMapping(header, fieldPath, required, parser, formatter);
     }
 }

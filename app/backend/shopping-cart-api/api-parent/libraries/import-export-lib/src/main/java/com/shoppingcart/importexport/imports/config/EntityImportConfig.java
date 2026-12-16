@@ -10,6 +10,11 @@ import java.util.function.Function;
 /**
  * Configuration for importing a specific entity type.
  * Defines column mappings, validation rules, and upsert logic.
+ *
+ * <p>This interface intentionally does not use generics (e.g. {@code EntityImportConfig<T>}).
+ * All row data flows through {@code Map<String, Object>}, so type information is erased at the
+ * library boundary. The library is intentionally decoupled from any specific entity class or JPA
+ * metamodel; concrete implementations cast values to their target types as needed.</p>
  */
 public interface EntityImportConfig {
     /**
@@ -63,6 +68,6 @@ public interface EntityImportConfig {
      * @return a parser function
      */
     default <T> Function<String, T> getDefaultParser(Class<T> targetType) {
-        return value -> (T) value;
+        return value -> targetType.cast(value);
     }
 }

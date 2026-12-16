@@ -63,6 +63,9 @@ public class JsonlImportFormatProvider implements ImportFormatProvider {
 
     private ImportResult process(InputStream input, EntityImportConfig config, ImportOptions options, boolean validateOnly) {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(input, options.encoding()))) {
+            // Streaming: BufferedReader reads the file line-by-line.
+            // Each JSONL record is parsed and processed independently, keeping memory
+            // usage constant regardless of file size.
             List<ImportResult.ImportError> errors = new ArrayList<>();
             List<Map<String, Object>> preview = new ArrayList<>();
             int totalRows = 0;
@@ -72,6 +75,8 @@ public class JsonlImportFormatProvider implements ImportFormatProvider {
 
             String line;
             while ((line = reader.readLine()) != null) {
+                if (line.trim().isEmpty()) continue;
+
                 totalRows++;
                 if (totalRows > options.maxRows()) {
                     errors.add(new ImportResult.ImportError(
@@ -79,8 +84,6 @@ public class JsonlImportFormatProvider implements ImportFormatProvider {
                             "Maximum rows exceeded: " + options.maxRows(), ""));
                     break;
                 }
-
-                if (line.trim().isEmpty()) continue;
 
                 try {
                     JsonNode node = objectMapper.readTree(line);
@@ -114,9 +117,7 @@ public class JsonlImportFormatProvider implements ImportFormatProvider {
                         }
 
                         if (!validateOnly) {
-                            @SuppressWarnings("unchecked")
-                            Map<String, Object> dto = rowData;
-                            Map<String, Object> resolved = config.resolveReferences(dto);
+                            Map<String, Object> resolved = config.resolveReferences(rowData);
                             config.upsert(resolved);
                         }
                     } else {
@@ -128,7 +129,7 @@ public class JsonlImportFormatProvider implements ImportFormatProvider {
                 }
             }
 
-            if (validateOnly || errors.isEmpty()) {
+            if (errors.isEmpty()) {
                 return ImportResult.valid(totalRows, validRows, preview, "JSONL", options.encoding().name());
             } else {
                 return ImportResult.invalid(totalRows, validRows, errors, "JSONL", options.encoding().name());

@@ -27,7 +27,7 @@ public class Category {
     @Column(name = "NAME", nullable = false, length = 100)
     private String name;
 
-    @Column(name = "SLUG", nullable = false, length = 120)
+    @Column(name = "SLUG", nullable = false, length = 120, unique = true)
     private String slug;
 
     @Column(name = "DESCRIPTION", length = 500)

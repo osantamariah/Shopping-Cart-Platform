@@ -49,6 +49,10 @@ public interface EntityExportConfig<E> {
      * Returns a stream of entities to export.
      * Should support pagination for large datasets.
      *
+     * <p>Streaming advantage: entities are fetched and written one page at a time
+     * (controlled by {@link ExportOptions#pageSize()}), so the entire result set is never
+     * materialized in memory. This allows exporting very large datasets with constant heap usage.</p>
+     *
      * @param options export options (pageSize for batching)
      * @return stream of entities
      */

@@ -7,6 +7,7 @@ import com.shoppingcart.importexport.imports.formats.csv.CsvImportFormatProvider
 import com.shoppingcart.importexport.imports.formats.jsonl.JsonlImportFormatProvider;
 import com.shoppingcart.importexport.imports.validation.DuplicateDetector;
 import com.shoppingcart.importexport.imports.validation.ImportValidator;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -31,7 +32,7 @@ public class ImportLibConfig {
     }
 
     @Bean
-    public ImportFormatProvider jsonlImportFormatProvider(com.fasterxml.jackson.databind.ObjectMapper mapper, ImportValidator validator, DuplicateDetector detector) {
+    public ImportFormatProvider jsonlImportFormatProvider(ObjectMapper mapper, ImportValidator validator, DuplicateDetector detector) {
         return new JsonlImportFormatProvider(mapper, validator, detector);
     }
 

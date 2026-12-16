@@ -1,12 +1,12 @@
 package com.shoppingcart.product.controller;
 
+import com.shoppingcart.importexport.exports.api.ExportFormat;
+import com.shoppingcart.importexport.exports.api.ExportOptions;
+import com.shoppingcart.importexport.exports.api.ExportService;
 import com.shoppingcart.importexport.imports.api.ImportFormat;
 import com.shoppingcart.importexport.imports.api.ImportOptions;
 import com.shoppingcart.importexport.imports.api.ImportResult;
 import com.shoppingcart.importexport.imports.api.ImportService;
-import com.shoppingcart.importexport.exports.api.ExportFormat;
-import com.shoppingcart.importexport.exports.api.ExportOptions;
-import com.shoppingcart.importexport.exports.api.ExportService;
 import com.shoppingcart.importexport.shared.CsvDelimiter;
 import com.shoppingcart.product.config.ProductCsvConfig;
 import com.shoppingcart.product.dto.CreateProductRequest;
@@ -16,6 +16,7 @@ import com.shoppingcart.product.dto.ProductResponse;
 import com.shoppingcart.product.dto.ProductSummaryResponse;
 import com.shoppingcart.product.dto.UpdateProductRequest;
 import com.shoppingcart.product.service.ProductService;
+import com.shoppingcart.product.util.ResponseUtils;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -25,10 +26,10 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.io.IOException;
-import java.net.URI;
+
+import static com.shoppingcart.product.constants.ProductConstants.*;
 
 @RestController
 @RequestMapping("/api/v1/products")
@@ -56,11 +57,7 @@ public class ProductController {
     public ResponseEntity<ProductResponse> createProduct(
             @Valid @RequestBody CreateProductRequest request) {
         ProductResponse created = productService.createProduct(request);
-        URI location = ServletUriComponentsBuilder.fromCurrentRequestUri()
-                .path("/{id}")
-                .buildAndExpand(created.getId())
-                .toUri();
-        return ResponseEntity.created(location).body(created);
+        return ResponseEntity.created(ResponseUtils.setLocationURI(created.getId())).body(created);
     }
 
     @PutMapping("/{id}")
@@ -78,19 +75,14 @@ public class ProductController {
         return ResponseEntity.noContent().build();
     }
 
-    // ============ IMPORT/EXPORT ENDPOINTS ============
-
     @PostMapping("/import/validate")
     public ResponseEntity<ImportResult> validateImport(
             @RequestParam("file") MultipartFile file,
             @RequestParam(required = false) String delimiter,
             @RequestParam(required = false, defaultValue = "CSV") String format) throws IOException {
 
-        ImportOptions options = ImportOptions.builder()
-                .format(ImportFormat.valueOf(format.toUpperCase()))
-                .delimiter(parseDelimiter(delimiter))
-                .validateOnly(true)
-                .build();
+        ImportOptions options =
+                importOptions(ImportFormat.valueOf(format.toUpperCase()), delimiter, true);
 
         ImportResult result = importService.validate(
                 file.getResource().getInputStream(), productCsvConfig, options);
@@ -104,11 +96,8 @@ public class ProductController {
             @RequestParam(required = false) String delimiter,
             @RequestParam(required = false, defaultValue = "CSV") String format) throws IOException {
 
-        ImportOptions options = ImportOptions.builder()
-                .format(ImportFormat.valueOf(format.toUpperCase()))
-                .delimiter(parseDelimiter(delimiter))
-                .atomic(false)
-                .build();
+        ImportOptions options =
+                importOptions(ImportFormat.valueOf(format.toUpperCase()), delimiter, false);
 
         ImportResult result = importService.importData(
                 file.getResource().getInputStream(), productCsvConfig, options);
@@ -123,21 +112,35 @@ public class ProductController {
             @RequestParam(required = false) String delimiter) throws IOException {
 
         ExportFormat exportFormat = ExportFormat.valueOf(format.toUpperCase());
+        configureResponse(response, exportFormat);
+        ExportOptions options = exportOptions(exportFormat, delimiter);
+        exportService.export(response.getOutputStream(), productCsvConfig, options);
+    }
 
-        if (exportFormat == ExportFormat.CSV) {
-            response.setContentType("text/csv; charset=UTF-8");
-            response.setHeader("Content-Disposition", "attachment; filename=products.csv");
-        } else {
-            response.setContentType("application/x-ndjson; charset=UTF-8");
-            response.setHeader("Content-Disposition", "attachment; filename=products.jsonl");
-        }
+    private ImportOptions importOptions(ImportFormat format, String delimiter, boolean validateOnly) {
+        return ImportOptions.builder()
+                .format(format)
+                .delimiter(parseDelimiter(delimiter))
+                .validateOnly(validateOnly)
+                .atomic(!validateOnly)
+                .build();
+    }
 
-        ExportOptions options = ExportOptions.builder()
-                .format(exportFormat)
+    private ExportOptions exportOptions(ExportFormat format, String delimiter) {
+        return ExportOptions.builder()
+                .format(format)
                 .delimiter(parseDelimiter(delimiter))
                 .build();
+    }
 
-        exportService.export(response.getOutputStream(), productCsvConfig, options);
+    private void configureResponse(HttpServletResponse response, ExportFormat format) {
+        if (format == ExportFormat.CSV) {
+            response.setContentType(CONTENT_TYPE_CSV);
+            response.setHeader(HEADER_CONTENT_DISPOSITION, ATTACHMENT_CSV);
+        } else {
+            response.setContentType(CONTENT_TYPE_JSONL);
+            response.setHeader(HEADER_CONTENT_DISPOSITION, ATTACHMENT_JSONL);
+        }
     }
 
     private CsvDelimiter parseDelimiter(String delimiter) {
@@ -145,9 +148,9 @@ public class ProductController {
             return CsvDelimiter.COMMA;
         }
         return switch (delimiter.toUpperCase()) {
-            case "SEMICOLON", ";" -> CsvDelimiter.SEMICOLON;
-            case "TAB", "\\t" -> CsvDelimiter.TAB;
-            case "PIPE", "|" -> CsvDelimiter.PIPE;
+            case DELIMITER_SEMICOLON, CHAR_SEMICOLON -> CsvDelimiter.SEMICOLON;
+            case DELIMITER_TAB -> CsvDelimiter.TAB;
+            case DELIMITER_PIPE, CHAR_PIPE -> CsvDelimiter.PIPE;
             default -> CsvDelimiter.COMMA;
         };
     }

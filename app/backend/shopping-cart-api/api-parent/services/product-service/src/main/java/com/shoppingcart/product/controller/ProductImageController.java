@@ -3,13 +3,12 @@ package com.shoppingcart.product.controller;
 import com.shoppingcart.product.dto.ProductImageRequest;
 import com.shoppingcart.product.dto.ProductImageResponse;
 import com.shoppingcart.product.service.ProductImageService;
+import com.shoppingcart.product.util.ResponseUtils;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import java.net.URI;
 import java.util.List;
 
 @RestController
@@ -31,11 +30,7 @@ public class ProductImageController {
             @Valid @RequestBody ProductImageRequest request) {
         ProductImageResponse created = productImageService.addProductImage(
                 productId, expectedProductVersion, request);
-        URI location = ServletUriComponentsBuilder.fromCurrentRequestUri()
-                .path("/{imageId}")
-                .buildAndExpand(created.getId())
-                .toUri();
-        return ResponseEntity.created(location).body(created);
+        return ResponseEntity.created(ResponseUtils.setLocationURI(created.getId())).body(created);
     }
 
     @PutMapping("/{imageId}")
