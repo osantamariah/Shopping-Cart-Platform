@@ -240,7 +240,7 @@ class ImportValidatorTest {
         Map<String, Object> rowData = Map.of("name", "Product");
         List<ImportResult.ImportError> errors = validator.validateRow(
                 rowData,
-                List.of(new com.shoppingcart.importexport.imports.validation.ValidationRule<>(null,
+                List.of(new ValidationRule<>(null,
                         v -> v != null, "Field required")),
                 1
         );

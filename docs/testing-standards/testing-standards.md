@@ -300,16 +300,19 @@ Examples:
    <dependency>
        <groupId>org.testcontainers</groupId>
        <artifactId>testcontainers</artifactId>
+       <version>2.0.5</version>
        <scope>test</scope>
    </dependency>
    <dependency>
        <groupId>org.testcontainers</groupId>
-       <artifactId>oracle-free</artifactId>
+       <artifactId>testcontainers-oracle-free</artifactId>
+       <version>2.0.5</version>
        <scope>test</scope>
    </dependency>
    <dependency>
        <groupId>org.testcontainers</groupId>
-       <artifactId>junit-jupiter</artifactId>
+       <artifactId>testcontainers-junit-jupiter</artifactId>
+       <version>2.0.5</version>
        <scope>test</scope>
    </dependency>
    ```

@@ -5,10 +5,18 @@ import com.shoppingcart.importexport.imports.api.ImportFormat;
 import com.shoppingcart.importexport.imports.api.ImportOptions;
 import com.shoppingcart.importexport.imports.api.ImportResult;
 import com.shoppingcart.importexport.imports.api.TestEntityImportConfig;
+import com.shoppingcart.importexport.imports.config.EntityImportConfig;
+import com.shoppingcart.importexport.imports.exception.ImportException;
+import com.shoppingcart.importexport.imports.validation.DuplicateDetector;
+import com.shoppingcart.importexport.imports.validation.ImportValidator;
+import com.shoppingcart.importexport.imports.validation.ValidationRule;
+import com.shoppingcart.importexport.shared.ColumnMapping;
 import com.shoppingcart.importexport.shared.CsvDelimiter;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -35,8 +43,8 @@ class JsonlImportFormatProviderTest {
 
     private final JsonlImportFormatProvider provider = new JsonlImportFormatProvider(
             new ObjectMapper(),
-            new com.shoppingcart.importexport.imports.validation.ImportValidator(),
-            new com.shoppingcart.importexport.imports.validation.DuplicateDetector()
+            new ImportValidator(),
+            new DuplicateDetector()
     );
 
     private final TestEntityImportConfig config = new TestEntityImportConfig();
@@ -187,22 +195,22 @@ class JsonlImportFormatProviderTest {
 
     @Test
     void parserExceptionFallsBackToRawValue() {
-        com.shoppingcart.importexport.shared.ColumnMapping throwingParser = new com.shoppingcart.importexport.shared.ColumnMapping(
+        ColumnMapping throwingParser = new ColumnMapping(
                 "BadPrice", "badPrice", false,
                 value -> { throw new NumberFormatException("not a number"); },
                 value -> value == null ? "" : value.toString()
         );
 
-        com.shoppingcart.importexport.imports.config.EntityImportConfig configWithThrowingParser =
-                new com.shoppingcart.importexport.imports.config.EntityImportConfig() {
+        EntityImportConfig configWithThrowingParser =
+                new EntityImportConfig() {
                     @Override
                     public String getEntityName() {
                         return "test";
                     }
 
                     @Override
-                    public java.util.List<com.shoppingcart.importexport.shared.ColumnMapping> getColumnMappings() {
-                        return java.util.List.of(throwingParser);
+                    public List<ColumnMapping> getColumnMappings() {
+                        return List.of(throwingParser);
                     }
 
                     @Override
@@ -211,17 +219,17 @@ class JsonlImportFormatProviderTest {
                     }
 
                     @Override
-                    public java.util.Map<String, Object> resolveReferences(java.util.Map<String, Object> rowData) {
+                    public Map<String, Object> resolveReferences(Map<String, Object> rowData) {
                         return rowData;
                     }
 
                     @Override
-                    public java.util.List<com.shoppingcart.importexport.imports.validation.ValidationRule<?>> getValidationRules() {
-                        return java.util.List.of();
+                    public List<ValidationRule<?>> getValidationRules() {
+                        return List.of();
                     }
 
                     @Override
-                    public void upsert(java.util.Map<String, Object> resolvedData) {
+                    public void upsert(Map<String, Object> resolvedData) {
                     }
                 };
 
@@ -240,17 +248,17 @@ class JsonlImportFormatProviderTest {
 
     @Test
     void upsertErrorIsCapturedAsErrorRow() {
-        com.shoppingcart.importexport.imports.config.EntityImportConfig configWithThrowingUpsert =
-                new com.shoppingcart.importexport.imports.config.EntityImportConfig() {
+        EntityImportConfig configWithThrowingUpsert =
+                new EntityImportConfig() {
                     @Override
                     public String getEntityName() {
                         return "test";
                     }
 
                     @Override
-                    public java.util.List<com.shoppingcart.importexport.shared.ColumnMapping> getColumnMappings() {
-                        return java.util.List.of(
-                                com.shoppingcart.importexport.shared.ColumnMapping.simple("Name", "name", true)
+                    public List<ColumnMapping> getColumnMappings() {
+                        return List.of(
+                                ColumnMapping.simple("Name", "name", true)
                         );
                     }
 
@@ -260,17 +268,17 @@ class JsonlImportFormatProviderTest {
                     }
 
                     @Override
-                    public java.util.Map<String, Object> resolveReferences(java.util.Map<String, Object> rowData) {
+                    public Map<String, Object> resolveReferences(Map<String, Object> rowData) {
                         return rowData;
                     }
 
                     @Override
-                    public java.util.List<com.shoppingcart.importexport.imports.validation.ValidationRule<?>> getValidationRules() {
-                        return java.util.List.of();
+                    public List<ValidationRule<?>> getValidationRules() {
+                        return List.of();
                     }
 
                     @Override
-                    public void upsert(java.util.Map<String, Object> resolvedData) {
+                    public void upsert(Map<String, Object> resolvedData) {
                         throw new RuntimeException("upsert failed");
                     }
                 };
@@ -292,17 +300,17 @@ class JsonlImportFormatProviderTest {
 
     @Test
     void inputStreamIOExceptionPropagatesAsImportException() {
-        com.shoppingcart.importexport.imports.config.EntityImportConfig config =
-                new com.shoppingcart.importexport.imports.config.EntityImportConfig() {
+        EntityImportConfig config =
+                new EntityImportConfig() {
                     @Override
                     public String getEntityName() {
                         return "test";
                     }
 
                     @Override
-                    public java.util.List<com.shoppingcart.importexport.shared.ColumnMapping> getColumnMappings() {
-                        return java.util.List.of(
-                                com.shoppingcart.importexport.shared.ColumnMapping.simple("Name", "name", true)
+                    public List<ColumnMapping> getColumnMappings() {
+                        return List.of(
+                                ColumnMapping.simple("Name", "name", true)
                         );
                     }
 
@@ -312,25 +320,25 @@ class JsonlImportFormatProviderTest {
                     }
 
                     @Override
-                    public java.util.Map<String, Object> resolveReferences(java.util.Map<String, Object> rowData) {
+                    public Map<String, Object> resolveReferences(Map<String, Object> rowData) {
                         return rowData;
                     }
 
                     @Override
-                    public java.util.List<com.shoppingcart.importexport.imports.validation.ValidationRule<?>> getValidationRules() {
-                        return java.util.List.of();
+                    public List<ValidationRule<?>> getValidationRules() {
+                        return List.of();
                     }
 
                     @Override
-                    public void upsert(java.util.Map<String, Object> resolvedData) {
+                    public void upsert(Map<String, Object> resolvedData) {
                     }
                 };
 
-        java.io.IOException streamFailure = new java.io.IOException("stream failure");
-        InputStream failingInputStream = org.mockito.Mockito.mock(InputStream.class);
+        IOException streamFailure = new IOException("stream failure");
+        InputStream failingInputStream = Mockito.mock(InputStream.class);
         try {
-            org.mockito.Mockito.doThrow(streamFailure).when(failingInputStream).read();
-        } catch (java.io.IOException e) {
+            Mockito.doThrow(streamFailure).when(failingInputStream).read();
+        } catch (IOException e) {
             throw new RuntimeException(e);
         }
 
@@ -340,7 +348,7 @@ class JsonlImportFormatProviderTest {
                 .validateOnly(true)
                 .build();
 
-        assertThrows(com.shoppingcart.importexport.imports.exception.ImportException.class,
+        assertThrows(ImportException.class,
                 () -> provider.parseAndValidate(failingInputStream, config, options));
     }
 }

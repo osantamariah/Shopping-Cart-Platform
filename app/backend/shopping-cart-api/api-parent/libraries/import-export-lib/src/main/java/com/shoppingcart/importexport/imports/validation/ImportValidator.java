@@ -1,7 +1,6 @@
 package com.shoppingcart.importexport.imports.validation;
 
 import com.shoppingcart.importexport.imports.api.ImportResult;
-import com.shoppingcart.importexport.shared.ColumnMapping;
 
 import java.util.ArrayList;
 import java.util.List;

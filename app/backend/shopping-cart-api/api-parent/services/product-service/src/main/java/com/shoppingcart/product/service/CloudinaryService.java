@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Service
@@ -35,15 +36,21 @@ public class CloudinaryService {
         }
     }
 
-    @SuppressWarnings("unchecked")
     public Map<String, Object> upload(byte[] file, String folder, String publicId) {
         try {
-            return (Map<String, Object>) cloudinary.uploader().upload(file, ObjectUtils.asMap(
+            Map<?, ?> rawResult = cloudinary.uploader().upload(file, ObjectUtils.asMap(
                     "folder", folder,
                     "public_id", publicId,
                     "overwrite", true,
                     "resource_type", "image"
             ));
+            Map<String, Object> result = new LinkedHashMap<>();
+            for (Map.Entry<?, ?> entry : rawResult.entrySet()) {
+                if (entry.getKey() != null) {
+                    result.put(entry.getKey().toString(), entry.getValue());
+                }
+            }
+            return result;
         } catch (IOException e) {
             throw new StorageException("Failed to upload image to Cloudinary", e);
         }

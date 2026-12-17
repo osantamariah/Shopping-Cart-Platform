@@ -6,6 +6,7 @@ import com.shoppingcart.importexport.shared.FormatNotSupportedException;
 import org.junit.jupiter.api.Test;
 
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
 
@@ -90,9 +91,9 @@ class ImportServiceImplTest {
     @Test
     void importOptionsBuilderEncoding() {
         ImportOptions options = ImportOptions.builder()
-                .encoding(java.nio.charset.StandardCharsets.ISO_8859_1)
+                .encoding(StandardCharsets.ISO_8859_1)
                 .build();
-        assertEquals(java.nio.charset.StandardCharsets.ISO_8859_1, options.encoding());
+        assertEquals(StandardCharsets.ISO_8859_1, options.encoding());
     }
 
     @Test

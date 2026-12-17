@@ -4,11 +4,12 @@ import com.shoppingcart.product.dto.ProductImageRequest;
 import com.shoppingcart.product.dto.ProductImageResponse;
 import com.shoppingcart.product.entity.Product;
 import com.shoppingcart.product.entity.ProductImage;
+import org.mapstruct.InjectionStrategy;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", injectionStrategy = InjectionStrategy.CONSTRUCTOR)
 public interface ProductImageMapper {
 
     @Mapping(target = "id", ignore = true)

@@ -13,10 +13,10 @@ import org.springframework.stereotype.Component;
 
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
-import java.nio.charset.Charset;
-import java.util.List;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * JSONL (newline-delimited JSON) export format provider.
@@ -42,13 +42,18 @@ public class JsonlExportFormatProvider implements ExportFormatProvider {
 
     @Override
     public ExportResult export(OutputStream output, EntityExportConfig<?> config, ExportOptions options) {
+        return exportTyped(output, config, options);
+    }
+
+    private <E> ExportResult exportTyped(OutputStream output, EntityExportConfig<E> config, ExportOptions options) {
         try (OutputStreamWriter writer = new OutputStreamWriter(output, options.encoding())) {
             long exportedRows = 0;
 
-            try (java.util.stream.Stream<?> entities = config.getEntities(options)) {
-                for (Object entity : entities.toList()) {
-                    @SuppressWarnings("unchecked")
-                    Map<String, Object> exportMap = config.toExportMapRaw(entity);
+            try (Stream<E> entities = config.getEntities(options)) {
+                Iterator<E> iterator = entities.iterator();
+                while (iterator.hasNext()) {
+                    E entity = iterator.next();
+                    Map<String, Object> exportMap = config.toExportMap(entity);
 
                     ObjectNode jsonNode = objectMapper.createObjectNode();
                     for (ColumnMapping mapping : config.getColumnMappings()) {

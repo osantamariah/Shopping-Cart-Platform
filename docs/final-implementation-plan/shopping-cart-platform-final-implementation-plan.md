@@ -304,7 +304,6 @@ A test with mocks is not evidence of Oracle locking or MongoDB atomicity.
 
 - `../feedback/technical-interview-feedback.txt`
 - `../feedback/comparacion-cv-vs-linkedin.txt`
-- `../database-design-and-planning/Planificación y diseño de bases de datos.txt`
-- `../database-design-and-planning/plan-implementacion-base-de-datos.md`
-- Code and POMs under `../../app/backend/shopping-cart-api/` (state as of this
-  plan's review).
+- `../database-design-and-planning/database-planning-and-design.txt`
+- `../database-design-and-planning/database-implementation-plan.md`
+- Code and POMs under `../../app/backend/shopping-cart-api/` (state as of this plan's review).

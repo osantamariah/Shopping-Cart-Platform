@@ -4,6 +4,7 @@ import com.shoppingcart.importexport.exports.api.ExportFormat;
 import com.shoppingcart.importexport.exports.api.ExportOptions;
 import com.shoppingcart.importexport.exports.api.ExportResult;
 import com.shoppingcart.importexport.exports.config.EntityExportConfig;
+import com.shoppingcart.importexport.exports.exception.ExportException;
 import com.shoppingcart.importexport.shared.ColumnMapping;
 import com.shoppingcart.importexport.shared.CsvDelimiter;
 import org.junit.jupiter.api.Test;
@@ -11,8 +12,10 @@ import org.junit.jupiter.api.Test;
 import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -56,12 +59,12 @@ class CsvExportFormatProviderTest {
 
             @Override
             public Map<String, Object> toExportMapRaw(Object entity) {
-                return (Map<String, Object>) entity;
+                return toStringKeyMap(entity);
             }
 
             @Override
-            public java.util.stream.Stream<Map<String, Object>> getEntities(ExportOptions options) {
-                return java.util.stream.Stream.of(
+            public Stream<Map<String, Object>> getEntities(ExportOptions options) {
+                return Stream.of(
                         Map.of("name", "Widget", "price", "10.00"),
                         Map.of("name", "Gadget", "price", "20.00")
                 );
@@ -109,12 +112,12 @@ class CsvExportFormatProviderTest {
 
             @Override
             public Map<String, Object> toExportMapRaw(Object entity) {
-                return (Map<String, Object>) entity;
+                return toStringKeyMap(entity);
             }
 
             @Override
-            public java.util.stream.Stream<Map<String, Object>> getEntities(ExportOptions options) {
-                return java.util.stream.Stream.of(
+            public Stream<Map<String, Object>> getEntities(ExportOptions options) {
+                return Stream.of(
                         Map.of("name", "Widget")
                 );
             }
@@ -158,15 +161,15 @@ class CsvExportFormatProviderTest {
 
             @Override
             public Map<String, Object> toExportMapRaw(Object entity) {
-                return (Map<String, Object>) entity;
+                return toStringKeyMap(entity);
             }
 
             @Override
-            public java.util.stream.Stream<Map<String, Object>> getEntities(ExportOptions options) {
-                Map<String, Object> row = new java.util.HashMap<>();
+            public Stream<Map<String, Object>> getEntities(ExportOptions options) {
+                Map<String, Object> row = new HashMap<>();
                 row.put("name", "Widget");
                 row.put("price", null);
-                return java.util.stream.Stream.of(row);
+                return Stream.of(row);
             }
         };
 
@@ -206,11 +209,11 @@ class CsvExportFormatProviderTest {
 
             @Override
             public Map<String, Object> toExportMapRaw(Object entity) {
-                return (Map<String, Object>) entity;
+                return toStringKeyMap(entity);
             }
 
             @Override
-            public java.util.stream.Stream<Map<String, Object>> getEntities(ExportOptions options) {
+            public Stream<Map<String, Object>> getEntities(ExportOptions options) {
                 throw new RuntimeException("stream error");
             }
         };
@@ -227,7 +230,16 @@ class CsvExportFormatProviderTest {
             }
         };
 
-        assertThrows(com.shoppingcart.importexport.exports.exception.ExportException.class,
+        assertThrows(ExportException.class,
                 () -> provider.export(brokenOutput, config, options));
+    }
+
+    private static Map<String, Object> toStringKeyMap(Object entity) {
+        if (!(entity instanceof Map<?, ?> rawMap)) {
+            throw new IllegalArgumentException("Expected Map entity");
+        }
+        Map<String, Object> result = new HashMap<>();
+        rawMap.forEach((key, value) -> result.put(String.valueOf(key), value));
+        return result;
     }
 }

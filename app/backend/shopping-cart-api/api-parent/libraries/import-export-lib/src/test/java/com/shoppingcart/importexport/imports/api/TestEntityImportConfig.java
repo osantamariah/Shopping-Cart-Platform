@@ -8,7 +8,6 @@ import com.shoppingcart.importexport.shared.ColumnMapping;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 
 public class TestEntityImportConfig implements EntityImportConfig {
 

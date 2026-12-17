@@ -2,6 +2,8 @@ package com.shoppingcart.importexport.shared;
 
 import lombok.Getter;
 
+import java.nio.charset.StandardCharsets;
+
 /**
  * CSV delimiter options with auto-detection support.
  */
@@ -40,7 +42,7 @@ public enum CsvDelimiter {
      * @return the detected delimiter, defaulting to COMMA
      */
     public static CsvDelimiter detect(byte[] sample) {
-        String text = new String(sample, java.nio.charset.StandardCharsets.UTF_8);
+        String text = new String(sample, StandardCharsets.UTF_8);
         int comma = count(text, ',');
         int semicolon = count(text, ';');
         int tab = count(text, '\t');

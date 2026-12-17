@@ -3,7 +3,6 @@ package com.shoppingcart.importexport.shared;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -28,7 +27,7 @@ class ColumnMappingTest {
         assertEquals("Price", mapping.header());
         assertEquals("price", mapping.fieldPath());
         assertTrue(mapping.required());
-        assertEquals(new java.math.BigDecimal("99.99"), mapping.parser().apply("99.99"));
+        assertEquals(new BigDecimal("99.99"), mapping.parser().apply("99.99"));
     }
 
     @Test
@@ -45,8 +44,8 @@ class ColumnMappingTest {
                 BigDecimal::new,
                 value -> value == null ? "0.00" : value.toString());
 
-        assertEquals(new java.math.BigDecimal("10.50"), mapping.parser().apply("10.50"));
-        assertEquals("10.5", mapping.formatter().apply(new java.math.BigDecimal("10.5")));
+        assertEquals(new BigDecimal("10.50"), mapping.parser().apply("10.50"));
+        assertEquals("10.5", mapping.formatter().apply(new BigDecimal("10.5")));
     }
 
     @Test

@@ -11,14 +11,12 @@ import com.shoppingcart.importexport.imports.exception.ImportException;
 import com.shoppingcart.importexport.imports.spi.ImportFormatProvider;
 import com.shoppingcart.importexport.imports.validation.DuplicateDetector;
 import com.shoppingcart.importexport.imports.validation.ImportValidator;
-import com.shoppingcart.importexport.imports.validation.ValidationRule;
 import com.shoppingcart.importexport.shared.ColumnMapping;
 import org.springframework.stereotype.Component;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

@@ -1,7 +1,6 @@
 package com.shoppingcart.importexport.imports.api;
 
 import com.shoppingcart.importexport.imports.config.EntityImportConfig;
-import com.shoppingcart.importexport.imports.exception.ImportException;
 import com.shoppingcart.importexport.imports.spi.ImportFormatProvider;
 import com.shoppingcart.importexport.shared.FormatNotSupportedException;
 import org.springframework.stereotype.Service;

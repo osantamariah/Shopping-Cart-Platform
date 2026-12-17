@@ -6,11 +6,16 @@ import com.shoppingcart.product.dto.ProductSummaryResponse;
 import com.shoppingcart.product.dto.UpdateProductRequest;
 import com.shoppingcart.product.entity.Category;
 import com.shoppingcart.product.entity.Product;
+import org.mapstruct.InjectionStrategy;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 
-@Mapper(componentModel = "spring", uses = {CategoryMapper.class, ProductImageMapper.class})
+@Mapper(
+        componentModel = "spring",
+        injectionStrategy = InjectionStrategy.CONSTRUCTOR,
+        uses = {CategoryMapper.class, ProductImageMapper.class}
+)
 public interface ProductMapper {
 
     @Mapping(target = "id", ignore = true)

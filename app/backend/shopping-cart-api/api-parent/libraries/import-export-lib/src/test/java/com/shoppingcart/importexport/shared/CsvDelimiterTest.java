@@ -2,6 +2,8 @@ package com.shoppingcart.importexport.shared;
 
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class CsvDelimiterTest {
@@ -21,25 +23,25 @@ class CsvDelimiterTest {
 
     @Test
     void detectReturnsCommaWhenCommasDominate() {
-        byte[] sample = "a,b,c\n1,2,3\n".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] sample = "a,b,c\n1,2,3\n".getBytes(StandardCharsets.UTF_8);
         assertEquals(CsvDelimiter.COMMA, CsvDelimiter.detect(sample));
     }
 
     @Test
     void detectReturnsSemicolonWhenSemicolonsDominate() {
-        byte[] sample = "a;b;c\n1;2;3\n".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] sample = "a;b;c\n1;2;3\n".getBytes(StandardCharsets.UTF_8);
         assertEquals(CsvDelimiter.SEMICOLON, CsvDelimiter.detect(sample));
     }
 
     @Test
     void detectReturnsTabWhenTabsDominate() {
-        byte[] sample = "a\tb\tc\n1\t2\t3\n".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] sample = "a\tb\tc\n1\t2\t3\n".getBytes(StandardCharsets.UTF_8);
         assertEquals(CsvDelimiter.TAB, CsvDelimiter.detect(sample));
     }
 
     @Test
     void detectReturnsPipeWhenPipesDominate() {
-        byte[] sample = "a|b|c\n1|2|3\n".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] sample = "a|b|c\n1|2|3\n".getBytes(StandardCharsets.UTF_8);
         assertEquals(CsvDelimiter.PIPE, CsvDelimiter.detect(sample));
     }
 

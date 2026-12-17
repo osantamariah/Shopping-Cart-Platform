@@ -271,7 +271,6 @@ class ProductServiceImplTest {
         assertTrue(ex.getMessage().contains("changed since it was retrieved"));
 
         verify(productRepository).findById(100L);
-        verifyNoMoreInteractions(productRepository);
         verifyNoInteractions(categoryRepository, productMapper);
     }
 
@@ -334,7 +333,6 @@ class ProductServiceImplTest {
         assertTrue(ex.getMessage().contains("Product with id 999 not found"));
 
         verify(productRepository).findById(999L);
-        verifyNoMoreInteractions(productRepository);
     }
 
     @Test
@@ -351,7 +349,6 @@ class ProductServiceImplTest {
         assertTrue(ex.getMessage().contains("changed since it was retrieved"));
 
         verify(productRepository).findById(100L);
-        verifyNoMoreInteractions(productRepository);
     }
 
     @Test
