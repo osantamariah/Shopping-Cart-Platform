@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 @Table(name = "CATEGORIES", uniqueConstraints = {
         @UniqueConstraint(name = "UQ_CATEGORIES_SLUG", columnNames = "SLUG")
 })
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@NoArgsConstructor
 @Getter
 @Setter
 public class Category {

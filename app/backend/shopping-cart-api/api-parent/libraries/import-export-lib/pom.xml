@@ -12,7 +12,7 @@
     </parent>
 
     <artifactId>import-export-lib</artifactId>
-    <name>Import Export Library</name>
+    <name>import-export-library</name>
     <description>Generic CSV/JSONL import-export library for business entities</description>
 
     <dependencies>
