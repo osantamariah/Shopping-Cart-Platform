@@ -1,221 +1,211 @@
 # Product Service
 
-Product Service es propietario del catálogo y de los datos Oracle del esquema
-`PRODUCT_SERVICE`. Este documento define el alcance v1 y la secuencia propuesta
-de implementación, alineados con el diseño actual de base de datos.
+Product Service owns the catalog and the Oracle data in the `PRODUCT_SERVICE`
+schema. This document defines the v1 scope and proposed implementation
+sequence, aligned with the current database design.
 
-## Alcance v1
+## V1 Scope
 
-- Crear, consultar, actualizar y desactivar productos.
-- Consultar un catálogo paginado de productos activos.
-- Administrar información de productos, categorías y metadatos de imágenes.
-- Mantener un precio vigente y una moneda por producto.
-- Validar las solicitudes y devolver errores HTTP consistentes.
-- Persistir mediante Spring Data JPA y Oracle.
-- Evitar actualizaciones perdidas cuando varias solicitudes modifican el mismo
-  producto concurrentemente.
+- Create, retrieve, update, and deactivate products.
+- Retrieve a paginated catalog of active products.
+- Manage product and category information and image metadata.
+- Maintain one current price and currency per product.
+- Validate requests and return consistent HTTP errors.
+- Persist data using Spring Data JPA and Oracle.
+- Prevent lost updates when multiple requests modify the same product
+  concurrently.
 
-### Fuera del alcance v1
+### Out of Scope for V1
 
-- Historial de precios, listas de precios, promociones o varios precios por
-  producto.
-- Subida o descarga de imágenes/archivos. Se almacenarán metadatos y URLs; la
-  entrega de archivos grandes requiere una decisión posterior de almacenamiento.
-- Importación/exportación masiva de productos. Antes de implementarla se deben
-  definir el formato, los límites del archivo, la atomicidad y el reporte de
-  errores por registro.
-- Caché Redis, eventos Kafka, procesamiento asíncrono o llamadas a otros
-  servicios. En esta fase Product Service no tendrá dependencias salientes.
-- Implementación de autenticación. Los endpoints de administración serán solo
-  para uso local mientras Auth Service no esté disponible; deberán protegerse
-  antes de exponerlos fuera del entorno local.
+- Price history, price lists, promotions, or multiple prices per product.
+- Image/file upload or download. Metadata and URLs will be stored; serving
+  large files requires a later storage decision.
+- Bulk product import/export. Before implementation, define the format, file
+  limits, atomicity, and per-record error reporting.
+- Redis caching, Kafka events, asynchronous processing, or calls to other
+  services. Product Service will have no outbound dependencies in this phase.
+- Authentication implementation. Administrative endpoints are for local use
+  only while Auth Service is unavailable; they must be protected before being
+  exposed outside the local environment.
 
-## Modelo de datos
+## Data Model
 
-Las migraciones Liquibase de `migrations/oracle` definen estas entidades. La
-columna `VERSION` de `PRODUCTS` está definida en el changeset de creación de la
-tabla y los seeds la inicializan en `0`:
+The Liquibase migrations in `migrations/oracle` define these entities. The
+`PRODUCTS` `VERSION` column is defined in the table-creation changeset, and the
+seeds initialize it to `0`:
 
-| Entidad | Responsabilidad y campos relevantes |
+| Entity | Responsibility and relevant fields |
 | --- | --- |
-| `Product` | `id`, `sku` único, nombre, descripción, categoría, precio, moneda, estado, versión y timestamps |
-| `Category` | `id`, `slug` único, nombre, descripción, indicador activo y timestamps |
-| `ProductImage` | `id`, producto, URL de imagen, texto alternativo, orden y flag de imagen principal |
+| `Product` | `id`, unique `sku`, name, description, category, price, currency, status, version, and timestamps |
+| `Category` | `id`, unique `slug`, name, description, active indicator, and timestamps |
+| `ProductImage` | `id`, product, image URL, alternative text, order, and primary-image flag |
 
-Usar IDs numéricos identity de Oracle y claves foráneas solo dentro del esquema.
-Los demás servicios referenciarán los productos por ID; no consultarán ni harán
-joins directos contra estas tablas.
+Use Oracle numeric identity IDs and foreign keys only within the schema. Other
+services will reference products by ID; they will not query or join these
+tables directly.
 
-Mantener el precio vigente en `Product` como decimal (`BigDecimal` en Java).
-No crear una entidad `Price` mientras no existan requisitos de historial,
-varias monedas/precios o precios programados. Validar precios no negativos,
-monedas de tres caracteres y estados conocidos (`DRAFT`, `ACTIVE`, `INACTIVE`).
-Verificar que la categoría exista y esté activa al crear, reclasificar o activar
-un producto. El catálogo público solo mostrará productos activos.
+Keep the current price in `Product` as a decimal (`BigDecimal` in Java). Do not
+create a `Price` entity unless requirements emerge for history, multiple
+currencies/prices, or scheduled prices. Validate nonnegative prices,
+three-character currencies, and known statuses (`DRAFT`, `ACTIVE`, `INACTIVE`).
+Verify that the category exists and is active when creating, reclassifying, or
+activating a product. The public catalog will display active products only.
 
-### Política de eliminación
+### Deletion Policy
 
-`DELETE /api/v1/products/{id}` desactivará el producto (`INACTIVE`) en vez de
-borrar físicamente la fila. Así se conservan el historial de auditoría y la
-identidad referenciada por futuros carritos y órdenes. La consulta de
-administración podrá seguir obteniendo productos inactivos; estos no aparecerán
-en el catálogo público.
+`DELETE /api/v1/products/{id}` will deactivate the product (`INACTIVE`) instead
+of physically deleting the row. This preserves the audit history and identity
+referenced by future carts and orders. Administrative queries may still
+retrieve inactive products; they will not appear in the public catalog.
 
-## Propuesta de API
+## Proposed API
 
-Usar JSON y endpoints versionados. Nunca exponer entidades JPA directamente.
+Use JSON and versioned endpoints. Never expose JPA entities directly.
 
-| Operación | Endpoint | Resultado |
+| Operation | Endpoint | Result |
 | --- | --- | --- |
-| Crear producto | `POST /api/v1/products` | `201 Created`, respuesta y encabezado `Location` |
-| Consultar/administrar producto | `GET /api/v1/products/{id}` | Detalle del producto |
-| Listar/administrar productos | `GET /api/v1/products` | Resúmenes filtrables y paginados; incluye estados solicitados |
-| Actualizar producto | `PUT /api/v1/products/{id}` | Representación actualizada |
-| Desactivar producto | `DELETE /api/v1/products/{id}?expectedVersion={version}` | Soft delete y `204 No Content` |
-| Consultar catálogo | `GET /api/v1/catalog/products` | Resúmenes activos con paginación |
-| Consultar categorías | `GET /api/v1/categories` y `GET /api/v1/categories/{id}` | Categorías activas paginadas o detalle |
-| Administrar metadatos de imágenes | `/api/v1/products/{productId}/images` | Listar, agregar, actualizar o eliminar imágenes por URL |
+| Create product | `POST /api/v1/products` | `201 Created`, response, and `Location` header |
+| Retrieve/administer product | `GET /api/v1/products/{id}` | Product details |
+| List/administer products | `GET /api/v1/products` | Filterable, paginated summaries; includes requested statuses |
+| Update product | `PUT /api/v1/products/{id}` | Updated representation |
+| Deactivate product | `DELETE /api/v1/products/{id}?expectedVersion={version}` | Soft delete and `204 No Content` |
+| Retrieve catalog | `GET /api/v1/catalog/products` | Active summaries with pagination |
+| Retrieve categories | `GET /api/v1/categories` and `GET /api/v1/categories/{id}` | Paginated active categories or details |
+| Manage image metadata | `/api/v1/products/{productId}/images` | List, add, update, or delete images by URL |
 
-Los listados aceptan filtros como `name`, `sku`, `categoryId`, `status`,
-`minPrice` y `maxPrice`, además de `page`, `size` y `sort`. El tamaño
-predeterminado es 20 para productos y el máximo es 100. Los campos de orden
-permitidos son propiedades escalares ordenables de producto y `category.name`;
-no se permite ordenar por la descripción CLOB ni por la colección de imágenes.
-El catálogo público siempre filtra por `ACTIVE`, aunque las consultas de
-administración pueden solicitar productos en borrador o inactivos.
+Listings accept filters such as `name`, `sku`, `categoryId`, `status`,
+`minPrice`, and `maxPrice`, in addition to `page`, `size`, and `sort`. The
+default page size is 20 products and the maximum is 100. Allowed sort fields
+are sortable scalar product properties and `category.name`; sorting by the CLOB
+description or image collection is not allowed. The public catalog always
+filters by `ACTIVE`, although administrative queries may request draft or
+inactive products.
 
-Las operaciones que modifican imágenes reciben `expectedProductVersion` como
-parámetro de consulta y fuerzan el incremento de la versión del producto para
-detectar actualizaciones concurrentes del agregado. Los endpoints de imágenes
-solo administran metadatos y URLs; no transfieren archivos.
+Operations that modify images receive `expectedProductVersion` as a query
+parameter and force the product version to increment to detect concurrent
+updates to the aggregate. Image endpoints manage metadata and URLs only; they
+do not transfer files.
 
-DTOs iniciales sugeridos: `CreateProductRequest`, `UpdateProductRequest`,
-`ProductResponse`, `ProductSummaryResponse` y DTOs de categoría/imagen cuando
-sean necesarios. Aplicar Jakarta Bean Validation en el límite HTTP, validar
-reglas de negocio también en el servicio y conservar las restricciones Oracle
-como última garantía de integridad.
+Suggested initial DTOs: `CreateProductRequest`, `UpdateProductRequest`,
+`ProductResponse`, `ProductSummaryResponse`, and category/image DTOs as
+needed. Apply Jakarta Bean Validation at the HTTP boundary, validate business
+rules in the service as well, and retain Oracle constraints as the final
+integrity safeguard.
 
-## Comunicación entre servicios
+## Inter-Service Communication
 
-En esta fase el frontend/API Gateway será el consumidor de la API de catálogo;
-Product Service no llamará a Inventory, Cart, Order ni a otros servicios. Más
-adelante, Cart u Order podrán consultar el catálogo mediante HTTP, nunca leyendo
-el esquema Oracle directamente. Order deberá conservar una instantánea del
-nombre/SKU/precio aplicado a la compra: una modificación futura del catálogo no
-debe reescribir una orden histórica. Las llamadas/eventos entre servicios y su
-resiliencia se diseñarán cuando se implementen esos flujos.
+In this phase, the frontend/API Gateway will consume the catalog API; Product
+Service will not call Inventory, Cart, Order, or any other service. Later, Cart
+or Order may query the catalog over HTTP, never by reading the Oracle schema
+directly. Order must retain a snapshot of the name/SKU/price applied to the
+purchase: a future catalog change must not rewrite a historical order.
+Inter-service calls/events and their resilience will be designed when those
+flows are implemented.
 
-## Concurrencia y transacciones
+## Concurrency and Transactions
 
-Las actualizaciones requieren control optimista en la base de datos: varias
-solicitudes o instancias del servicio no pueden coordinarse mediante locks en
-memoria.
+Updates require optimistic control in the database: multiple requests or
+service instances cannot coordinate through in-memory locks.
 
-1. Definir `PRODUCTS.VERSION` como `NUMBER(10)`, no nulo y con valor por
-   defecto `0` en el changeset de creación; inicializarla explícitamente en
-   `0` en los seeds. Para aplicar este cambio en una base local desechable,
-   ejecutar `dropall` y luego `update`; no modificar changesets ya aplicados en
-   entornos persistentes.
-2. Mapear la columna con `@Version` en la entidad JPA `Product`.
-3. Incluir la versión en `ProductResponse` y exigir la versión esperada al
-   actualizar. Una versión obsoleta debe producir `409 Conflict`.
-4. Traducir también los fallos de optimistic locking de JPA/base de datos a
-   `409 Conflict`: dos solicitudes pueden leer la misma versión antes de que
-   cualquiera complete su actualización.
-5. Mantener los cambios del producto y sus imágenes en una transacción de
-   servicio. Los cambios en metadatos de imágenes también deberán validar o
-   incrementar la versión del producto para que no se sobrescriban
-   silenciosamente cambios concurrentes del agregado.
+1. Define `PRODUCTS.VERSION` as `NUMBER(10)`, non-null, and defaulting to `0`
+   in the table-creation changeset; explicitly initialize it to `0` in the
+   seeds. To apply this change to a disposable local database, run `dropall`
+   followed by `update`; do not modify changesets already applied in persistent
+   environments.
+2. Map the column with `@Version` in the JPA `Product` entity.
+3. Include the version in `ProductResponse` and require the expected version
+   when updating. A stale version must produce `409 Conflict`.
+4. Also translate JPA/database optimistic-locking failures to `409 Conflict`:
+   two requests may read the same version before either completes its update.
+5. Keep product and image changes in a service transaction. Changes to image
+   metadata must also validate or increment the product version so concurrent
+   changes to the aggregate are not silently overwritten.
 
-Los servicios Spring singleton deben ser stateless. No usar `synchronized`,
-`ReentrantLock` ni `ConcurrentHashMap` para proteger datos persistidos: esos
-mecanismos no coordinan instancias múltiples. Los locks pesimistas no se
-justifican para la administración normal del catálogo; reevaluarlos solo ante
-contención demostrada o una invariante que el control optimista no pueda
-proteger.
+Spring singleton services must be stateless. Do not use `synchronized`,
+`ReentrantLock`, or `ConcurrentHashMap` to protect persisted data: these
+mechanisms do not coordinate multiple instances. Pessimistic locks are not
+justified for normal catalog administration; reconsider them only in response
+to demonstrated contention or an invariant that optimistic control cannot
+protect.
 
-El CRUD no requiere `CompletableFuture` ni un executor propio. La capacidad del
-pool HTTP y del pool de conexiones Hikari se evaluará por separado cuando haya
-carga medible; dimensionar conexiones considerando el límite Oracle y todas
-las instancias, no solo una réplica. Aplicar timeouts/reintentos/circuit breaker
-cuando exista una dependencia remota concreta, no para operaciones locales de
-base de datos.
+CRUD does not require `CompletableFuture` or a custom executor. HTTP pool and
+Hikari connection-pool capacity will be evaluated separately once measurable
+load exists; size connections with the Oracle limit and all instances in mind,
+not just one replica. Apply timeouts/retries/circuit breakers when there is a
+specific remote dependency, not for local database operations.
 
-Usar `@Transactional` en las operaciones de servicio que modifican datos.
-Mantener cortas las transacciones, no invocar otros servicios dentro de ellas y
-no depender de self-invocation para activar los proxies transaccionales de
-Spring. La unicidad de SKU y de imagen principal seguirá respaldada por las
-restricciones de Oracle.
+Use `@Transactional` for service operations that modify data. Keep transactions
+short, do not call other services inside them, and do not rely on self-invocation
+to activate Spring's transactional proxies. SKU and primary-image uniqueness
+will continue to be enforced by Oracle constraints.
 
-## Responsabilidades por capa
+## Responsibilities by Layer
 
-Mantener la primera implementación sencilla:
+Keep the initial implementation simple:
 
-- `controller`: endpoints REST y DTOs HTTP.
-- `service`: casos de uso, reglas de negocio y límites transaccionales.
-- `repository`: repositorios Spring Data y consultas paginadas del catálogo.
-- `entity`: modelo de persistencia JPA.
-- `exception`: errores de dominio y traducción centralizada a HTTP.
+- `controller`: REST endpoints and HTTP DTOs.
+- `service`: use cases, business rules, and transaction boundaries.
+- `repository`: Spring Data repositories and paginated catalog queries.
+- `entity`: JPA persistence model.
+- `exception`: domain errors and centralized translation to HTTP.
 
-Empezar con `Product`, `Category` y `ProductImage` y sus repositorios. Añadir
-consultas específicas para SKU, categoría/estado y catálogo paginado; no cargar
-listas completas.
+Start with `Product`, `Category`, and `ProductImage` and their repositories.
+Add specific queries for SKU, category/status, and the paginated catalog; do
+not load complete lists.
 
-Devolver errores de validación como `400 Bad Request`, recursos inexistentes
-como `404 Not Found` y SKU duplicado o versión obsoleta como `409 Conflict`.
-Usar `@RestControllerAdvice` y respuestas `ProblemDetail`; no revelar SQL,
-stack traces ni mensajes internos al cliente.
+Return validation errors as `400 Bad Request`, missing resources as
+`404 Not Found`, and duplicate SKUs or stale versions as `409 Conflict`. Use
+`@RestControllerAdvice` and `ProblemDetail` responses; do not reveal SQL, stack
+traces, or internal messages to the client.
 
-## Secuencia de implementación
+## Implementation Sequence
 
-1. **Preparar persistencia:** verificar `VERSION` en el changeset de creación y
-   en los seeds, configurar la conexión como propietario del esquema
-   `PRODUCT_SERVICE` y verificar el cambio contra Oracle local. Mantener
-   credenciales fuera del repositorio.
-2. **Implementar persistencia:** crear entidades y repositorios, mapeando las
-   restricciones existentes y el comportamiento de `@Version`.
-3. **Implementar casos de uso:** crear, consultar, actualizar, listar catálogo
-   y desactivar, con validaciones, transacciones cortas, comprobación de
-   categoría y control de versión esperada.
-4. **Exponer la API:** agregar controladores, DTOs, filtros/paginación y manejo
-   centralizado de errores.
-5. **Verificar:** añadir pruebas unitarias, web y de integración Oracle; luego
-   ejecutar el servicio y probar los endpoints localmente.
+1. **Prepare persistence:** verify `VERSION` in the table-creation changeset
+   and seeds, configure the connection as the `PRODUCT_SERVICE` schema owner,
+   and verify the change against local Oracle. Keep credentials out of the
+   repository.
+2. **Implement persistence:** create entities and repositories, mapping
+   existing constraints and `@Version` behavior.
+3. **Implement use cases:** create, retrieve, update, list the catalog, and
+   deactivate products, with validation, short transactions, category checks,
+   and expected-version control.
+4. **Expose the API:** add controllers, DTOs, filters/pagination, and
+   centralized error handling.
+5. **Verify:** add unit, web, and Oracle integration tests; then run the
+   service and test the endpoints locally.
 
-## Pruebas iniciales
+## Initial Tests
 
-- **Unitarias de servicio:** creación correcta; producto/categoría inexistente;
-  SKU duplicado; precio/estado inválido; exclusión de productos inactivos del
-  catálogo; desactivación sin borrar físicamente.
-- **Pruebas web con MockMvc:** validación de solicitudes, estado/`Location`,
-  límites de paginación y formas de error `400`/`404`/`409`.
-- **Integración con Oracle:** mapeos y restricciones, filtros/paginación,
-  rollback transaccional y optimistic locking de JPA.
-- **Prueba de concurrencia:** dos transacciones independientes leen la misma
-  versión e intentan actualizar. Una debe confirmar y la obsoleta debe recibir
-  conflicto. No coordinar la prueba mediante `Thread.sleep`.
+- **Service unit tests:** successful creation; missing product/category;
+  duplicate SKU; invalid price/status; exclusion of inactive products from the
+  catalog; deactivation without physical deletion.
+- **MockMvc web tests:** request validation, status/`Location`, pagination
+  limits, and `400`/`404`/`409` error formats.
+- **Oracle integration:** mappings and constraints, filters/pagination,
+  transaction rollback, and JPA optimistic locking.
+- **Concurrency test:** two independent transactions read the same version and
+  attempt an update. One must commit and the stale one must receive a conflict.
+  Do not coordinate the test with `Thread.sleep`.
 
-Las pruebas unitarias con mocks no demuestran el comportamiento de locking en
-Oracle. Mantener la prueba de optimistic locking como prueba de integración
-contra Oracle; agregar Testcontainers solo si se necesita un entorno de
-integración reproducible en CI.
+Unit tests with mocks do not demonstrate Oracle locking behavior. Keep the
+optimistic-locking test as an integration test against Oracle; add
+Testcontainers only if a reproducible integration environment is needed in CI.
 
-## Criterios de finalización
+## Completion Criteria
 
-- Contrato API y validaciones implementados sin exponer entidades.
-- Productos y categorías persistidos en el esquema Oracle `PRODUCT_SERVICE`.
-- Catálogo paginado que solo devuelve productos activos.
-- Actualizaciones que detectan versiones obsoletas entre solicitudes
-  concurrentes.
-- Desactivación que conserva la fila y el historial de auditoría.
-- Pruebas unitarias, web e integración Oracle para los escenarios anteriores.
-- Ningún servicio accede directamente a las tablas de Product Service.
-- Rutas de administración no expuestas fuera del entorno local hasta integrarse
-  con el flujo de autenticación/autorización de la plataforma.
+- API contract and validation implemented without exposing entities.
+- Products and categories persisted in the Oracle `PRODUCT_SERVICE` schema.
+- Paginated catalog that returns active products only.
+- Updates detect stale versions across concurrent requests.
+- Deactivation preserves the row and audit history.
+- Unit, web, and Oracle integration tests cover the scenarios above.
+- No service accesses Product Service tables directly.
+- Administrative routes are not exposed outside the local environment until
+  integrated with the platform authentication/authorization flow.
 
-La propiedad de datos, convenciones de migración y el esquema aprobado están en
-[el diseño de bases de datos](../../../../../../docs/Planificación%20y%20diseño%20de%20bases%20de%20datos.txt)
-y [el plan de implementación de bases de datos](../../../../../../docs/plan-implementacion-base-de-datos.md).
+Data ownership, migration conventions, and the approved schema are documented
+in [Database Planning and Design](../../../../../../docs/Planificaci%C3%B3n%20y%20dise%C3%B1o%20de%20bases%20de%20datos.txt)
+and the [Database Implementation Plan](../../../../../../docs/plan-implementacion-base-de-datos.md).
 
 ## Code Coverage (Jacoco)
 
@@ -245,4 +235,6 @@ Reports:
 - XML / CI (this service): `api-parent/services/product-service/target/site/jacoco/jacoco.xml`
 - HTML per module: `<module>/target/site/jacoco/index.html`
 
-Coverage is report-only; no thresholds are enforced. The goal is 100% coverage where possible.
+Coverage is report-only; no thresholds are currently enforced. See
+[the central testing standards](../../../../../../docs/testing-standards/testing-standards.md)
+for coverage evaluation guidance.

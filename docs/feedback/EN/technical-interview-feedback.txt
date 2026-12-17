@@ -1,0 +1,157 @@
+# Technical Interview Feedback – Oscar Santamaría
+**Position: Full Stack Java Engineer**
+
+## Strengths
+
+During the interview, you demonstrated good Java and Spring Boot fundamentals, particularly in layered architecture, object-oriented programming, dependency injection, Spring Security, design patterns, exception handling, and unit testing.
+
+We also viewed positively your Angular knowledge, especially your understanding of Observables, Promises, and RxJS operators.
+
+During the Code Challenge, we highlighted your effort, persistence, and ability to design and write code without relying on artificial intelligence tools. The proposed architecture demonstrates familiarity with enterprise application development using Java and Spring Boot.
+
+Before the technical interview with the client, we recommend strengthening the following competencies, with particular attention to practical implementation rather than conceptual knowledge alone.
+
+## 1. Java Core and Concurrency — High Priority
+
+- ThreadLocal: behavior, thread reuse, context cleanup with `remove()`, and possible information leaks between requests.
+- Differences between `volatile`, `synchronized`, `AtomicInteger`, and `ReentrantLock`.
+- Future, CompletableFuture, ExecutorService, and ThreadPoolExecutor.
+- Parallel operation execution with `supplyAsync()`, `thenCombine()`, and `allOf()`.
+- Timeout and exception handling in asynchronous operations.
+- Race conditions, atomicity, deadlocks, and thread safety.
+- ConcurrentHashMap and concurrent collections.
+- Virtual threads and principal features available through Java 21.
+- Memory-problem diagnosis using heap dumps, thread dumps, Garbage Collector, and profiling tools.
+
+## 2. Microservices, Performance, and Scalability — High Priority
+
+- Sizing thread pools from request volume, latency, and throughput.
+- Using Little's Law to estimate required concurrency.
+- Differences between a thread pool and a database connection pool.
+- HikariCP configuration for multiple instances or pods.
+- Practical implementation of Circuit Breaker, Retry, Bulkhead, Timeout, and Fallback.
+- Idempotency in critical operations, especially payments and order processing.
+- Optimistic locking and pessimistic locking.
+- Asynchronous processing of large volumes of information.
+- Efficient, safe streaming downloads of large files.
+- Diagnosis of HTTP 500 errors and production performance problems.
+
+Practicing scenarios with multiple users executing operations concurrently is important, as is explaining how to guarantee information consistency.
+
+## 3. Spring Boot — High Priority
+
+- Cache management with Redis.
+- Cache invalidation and updates with `@CacheEvict`, `@CachePut`, `@Cacheable`, and `CacheManager`.
+- Cache consistency in architectures with multiple instances.
+- Concurrency and security of singleton beans.
+- Internal behavior of `@Transactional` and Spring proxies.
+- Transaction propagation: REQUIRED, REQUIRES_NEW, and NESTED.
+- Self-invocation and rollback behavior.
+- Validation with Jakarta Bean Validation.
+- Centralized exception handling and HTTP status codes.
+- The Hibernate N+1 problem and strategies for resolving it.
+- Integration testing with MockMvc, Testcontainers, and WireMock.
+
+## 4. MongoDB — High Priority
+
+We recommend giving special attention to this technology and expanding your current experience through practical exercises.
+
+- CRUD operations and MongoRepository.
+- Atomic updates with `$set` and `$inc`.
+- Updating array elements with `$`, `$[]`, and `$[element]`.
+- Using `updateOne()`, `updateMany()`, and `arrayFilters`.
+- Concurrency control through conditional updates.
+- Single-field and compound indexes.
+- Query optimization with `explain()` and `executionStats`.
+- Aggregation Pipeline: `$match`, `$group`, `$project`, `$lookup`, and `$unwind`.
+- Embedded documents versus references.
+- Transactions, atomicity, and data consistency.
+
+Be prepared to write MongoDB queries and operations directly and explain how to integrate them with Spring Boot.
+
+## 5. Angular and Frontend — High Priority
+
+Although you demonstrated favorable RxJS knowledge, we recommend strengthening your diagnosis, performance, and frontend architecture skills.
+
+- Differences between `switchMap`, `mergeMap`, `concatMap`, and `exhaustMap`.
+- Dynamic searches with `debounceTime()` and `distinctUntilChanged()`.
+- Memory-leak prevention.
+- Component lifecycle and subscription management.
+- Using `AsyncPipe`, `takeUntil()`, and `takeUntilDestroyed()`.
+- Change Detection, OnPush, and Signals.
+- Optimizing tables with thousands of records through virtualization and pagination.
+- Performance diagnosis with Chrome DevTools.
+- Event Loop, Promises, and asynchronous JavaScript operations.
+- Frontend security: XSS, CSRF, and CORS.
+- Interceptors, Guards, and state management.
+
+## 6. Design Patterns and Architecture — Medium-High Priority
+
+Strengthen practical implementation of the following patterns:
+
+- Strategy Pattern.
+- Factory Pattern.
+- Circuit Breaker and Bulkhead.
+- Saga Pattern and compensating transactions.
+- Transactional Outbox Pattern.
+- Hexagonal architecture, ports and adapters.
+- SOLID principles.
+
+We also recommend studying Kafka, especially consumer groups, partitions, offsets, duplicated-message processing, idempotent consumers, and consistency across microservices.
+
+## 7. Code Challenge and Live Coding — High Priority
+
+The architectural structure you proposed during the exercise was positive. However, we recommend improving the following areas for future evaluations:
+
+- Read the complete prompt before beginning implementation.
+- Identify functional requirements and the API contract.
+- Prioritize a working solution before introducing additional architectural components.
+- Keep data types and attribute names consistent.
+- Implement uniqueness constraints and validations correctly.
+- Compile incrementally.
+- Run available tests during development.
+- Verify successful scenarios and error scenarios.
+- Improve time management during programming exercises.
+- Become familiar with Visual Studio Code, Maven Wrapper, and terminal application execution.
+
+We recommend repeating the Shopping Cart REST API exercise independently, ensuring that the application compiles, works correctly, and passes all provided tests.
+
+Continue practicing exercises without generative AI assistance to strengthen your Java fluency and autonomy.
+
+## 8. DevOps and Kubernetes — Medium Priority
+
+- Create Dockerfiles for Spring Boot applications.
+- Build and publish Docker images.
+- Implement CI/CD pipelines with Jenkins.
+- Create Kubernetes manifests.
+- Pods, Deployments, Services, ConfigMaps, and Secrets.
+- Readiness probes and liveness probes.
+- Helm Charts.
+- Diagnose problems with `kubectl logs`, `kubectl describe`, and `kubectl get`.
+
+The goal is to move from conceptual understanding of deployment flows to the ability to implement and diagnose them personally.
+
+## 9. AI-Assisted Development Tools — Supplementary Knowledge
+
+Given your previous experience with Augment, Claude, and GitHub Copilot, we recommend expanding your knowledge in:
+
+- Configuration and operation of the Model Context Protocol (MCP).
+- Differences between agents, tools, and MCP Servers.
+- Skills and their applications throughout the development lifecycle.
+- Hooks for automating validations and tasks.
+- Rules and instruction files such as `CLAUDE.md` and `AGENTS.md`.
+- Planning, implementation, and code review with agents.
+- Security, permissions, and protection of enterprise information.
+- Validation of generated code through automated tests and static analysis.
+
+This block is supplementary and is focused on responsible use of AI tools in software engineering, not on developing artificial intelligence applications as a primary position requirement.
+
+## Final Recommendations
+
+To prepare successfully for the interview with the client, we recommend that your preparation be primarily practical.
+
+Do not limit yourself to studying each technology's definitions. Be prepared to explain how you would implement a solution, which classes, methods, annotations, or operators you would use, how you would react to failures, and how you would ensure correct operation under concurrency and high demand.
+
+We positively value your attitude, transparency, willingness to learn, and the technical foundations you demonstrated during the interview. We consider that strengthening these competencies will significantly improve your performance in future technical evaluations.
+
+Best of luck with your preparation.

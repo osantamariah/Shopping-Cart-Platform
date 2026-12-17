@@ -1,0 +1,19 @@
+# Comparison between CV, LinkedIn, and Technical Feedback
+
+| Competency | CV | Technical Feedback | Evaluation |
+|---|---|---|---|
+| Java | 10+ years of experience | Good Java and OOP fundamentals | ✅ Consistent |
+| Spring Boot | Experience across multiple projects | Good fundamentals; advanced aspects need reinforcement | ✅ Consistent |
+| Spring Security | Experience at Avantica | Positive knowledge | ✅ Consistent |
+| REST APIs | Development at multiple companies | Favorable enterprise architecture | ✅ Consistent |
+| Microservices | Extensive experience | Scalability and resilience need reinforcement | 🟡 Depth to validate |
+| Angular | Experience across several projects | Good understanding of Observables, Promises, and RxJS | ✅ Consistent |
+| React | Experience at Gorilla Logic | Not specifically evaluated | 🟡 No contradiction |
+| MongoDB | Not listed in Skills | Additional practice required | ✅ Experience is not exaggerated |
+| AWS | Experience across several projects | Not evaluated directly | 🟡 No technical validation |
+| Docker | Deployment experience | Practical implementation needs reinforcement | 🟡 Caution |
+| Kubernetes | Deployment experience | Implementation and diagnosis need reinforcement | 🟡 Caution |
+| Jenkins | CI/CD experience | Pipeline skills need reinforcement | 🟡 Caution |
+| Concurrency | No advanced level declared | Several concepts need reinforcement | ✅ No contradiction |
+| Testing | JUnit and Mockito | Live-coding test execution needs improvement | 🟡 Compatible |
+| English | Advanced (C1) | Not evaluated in the shared feedback | 🟡 Validation pending |

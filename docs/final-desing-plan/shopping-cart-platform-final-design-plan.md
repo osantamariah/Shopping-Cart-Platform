@@ -1,52 +1,56 @@
-# Plan de diseño final — Shopping Cart Platform
+# Final Design Plan — Shopping Cart Platform
 
-> Estado: plan canónico de diseño. Reúne las decisiones de arquitectura y
-> dominio provenientes del feedback técnico y del diseño de datos aprobado.
+> Status: canonical design plan. Consolidates architecture and domain decisions
+> derived from technical feedback and the approved data design.
 
-## 1. Propósito y fuentes
+## 1. Purpose and Sources
 
-La plataforma es un proyecto incremental para practicar el diseño, desarrollo,
-pruebas y operación de un flujo de compra distribuido. Debe ser funcional, pero
-también permitir explicar las decisiones técnicas identificadas en el feedback.
+The platform is an incremental project for practicing the design, development,
+testing, and operation of a distributed shopping flow. It must be functional,
+while also providing opportunities to explain the technical decisions
+identified in the feedback.
 
-Este plan consolida:
+This plan consolidates:
 
-- `../feedback/technical-interview-feedback.txt`: competencias y escenarios
-  técnicos a practicar.
+- `../feedback/technical-interview-feedback.txt`: technical competencies and
+  scenarios to practice.
 - `../database-design-and-planning/Planificación y diseño de bases de datos.txt`
-  y `../database-design-and-planning/plan-implementacion-base-de-datos.md`:
-  propiedad de datos, esquemas, modelos, restricciones y migraciones aprobadas.
+  and `../database-design-and-planning/plan-implementacion-base-de-datos.md`:
+  data ownership, schemas, models, constraints, and approved migrations.
+- `../testing-standards/testing-standards.md`: testing conventions, layers,
+  Oracle Testcontainers, Liquibase, Mockito strict stubbing, and Maven execution.
 
-Este es el plan canónico para arquitectura, alcance y decisiones entre servicios.
-Los documentos de datos se conservan como especificación de detalle de tablas,
-campos, constraints y migraciones aprobadas; no son planes alternativos. Este
-documento no cambia ese esquema por conveniencia de una interfaz.
+This is the canonical plan for architecture, scope, and cross-service decisions.
+The data documents remain the detailed specification for tables, fields,
+constraints, and approved migrations; they are not alternative plans. This
+document does not change that schema for the convenience of an interface.
 
-## 2. Objetivos y límites
+## 2. Objectives and Limits
 
-### Objetivos
+### Objectives
 
-- Implementar progresivamente una tienda con autenticación, catálogo,
-  inventario, carrito, checkout, pagos simulados y notificaciones.
-- Mantener límites claros de dominio y propiedad de datos por servicio.
-- Practicar validación, concurrencia, idempotencia, resiliencia, pruebas,
-  rendimiento y descarga segura de archivos grandes.
-- Construir primero incrementos ejecutables y verificables; agregar
-  infraestructura y abstracciones cuando exista un caso de uso.
+- Incrementally implement a store with authentication, catalog, inventory,
+  cart, checkout, simulated payments, and notifications.
+- Maintain clear domain boundaries and data ownership for each service.
+- Practice validation, concurrency, idempotency, resilience, testing,
+  performance, and safe large-file downloads.
+- First build executable, verifiable increments; add infrastructure and
+  abstractions when there is a use case for them.
 
-### Límites
+### Limits
 
-- No procesar tarjetas ni transacciones financieras reales. Payment Service usa
-  un proveedor simulado; un proveedor externo en Sandbox se evaluará aparte.
-- No crear transacciones ACID entre servicios ni acceder directamente a tablas
-  de otro esquema.
-- Redis es caché, nunca fuente de verdad.
-- No guardar blobs de imágenes en Product Service; las imágenes son metadatos y
-  URLs hasta definir almacenamiento de archivos.
-- No incluir un servicio de almacenamiento compartido o despliegue Kubernetes
-  en el primer incremento.
+- Do not process real cards or financial transactions. Payment Service uses a
+  simulated provider; an external provider in Sandbox will be evaluated
+  separately.
+- Do not create ACID transactions across services or directly access tables in
+  another schema.
+- Redis is a cache, never a source of truth.
+- Do not store image blobs in Product Service; images are metadata and URLs
+  until file storage is defined.
+- Do not include a shared storage service or Kubernetes deployment in the first
+  increment.
 
-## 3. Arquitectura objetivo
+## 3. Target Architecture
 
 ```mermaid
 flowchart LR
@@ -57,10 +61,10 @@ flowchart LR
     GW --> CART[Cart Service]
     GW --> ORD[Order Service]
     GW --> PAY[Payment Service]
-    ORD -->|REST: reservar / confirmar / liberar| INV
-    ORD -->|REST: solicitar / consultar pago| PAY
-    ORD -->|REST: leer carrito| CART
-    PROD -. caché opcional .-> REDIS[(Redis)]
+    ORD -->|REST: reserve / confirm / release| INV
+    ORD -->|REST: request / query payment| PAY
+    ORD -->|REST: read cart| CART
+    PROD -. optional cache .-> REDIS[(Redis)]
     AUTH --> ADB[(Oracle AUTH_SERVICE)]
     PROD --> PDB[(Oracle PRODUCT_SERVICE)]
     INV --> IDB[(Oracle INVENTORY_SERVICE)]
@@ -73,30 +77,30 @@ flowchart LR
     KAFKA --> NOTIFY[Notification Service]
 ```
 
-La comunicación REST se reserva para respuestas necesarias durante el caso de
-uso. Kafka desacopla eventos de negocio y notificaciones. Order Service
-coordina checkout; Payment Service decide el resultado del pago; Inventory
-Service es dueño de existencias y reservas.
+REST communication is reserved for responses required during the use case.
+Kafka decouples business events and notifications. Order Service coordinates
+checkout; Payment Service determines the payment outcome; Inventory Service
+owns stock and reservations.
 
-## 4. Responsabilidades y propiedad de datos
+## 4. Responsibilities and Data Ownership
 
-| Componente | Responsabilidad | Persistencia |
+| Component | Responsibility | Persistence |
 |---|---|---|
-| API Gateway | Entrada, rutas, validación inicial del JWT y límites de borde | Ninguna |
-| Auth Service | Usuarios, credenciales, roles, permisos y tokens | Oracle `AUTH_SERVICE` |
-| Product Service | Categorías, productos, precios vigentes e imágenes por URL | Oracle `PRODUCT_SERVICE` |
-| Inventory Service | Stock, reservas e idempotencia; movimientos requieren diseño explícito | Oracle `INVENTORY_SERVICE` |
-| Cart Service | Carritos y sus ítems | MongoDB `shopping_cart` |
-| Order Service | Órdenes, snapshots comerciales y coordinación de checkout | Oracle `ORDER_SERVICE` |
-| Payment Service | Pagos y transacciones con proveedor simulado | Oracle `PAYMENT_SERVICE` |
-| Notification Service | Consumo de eventos y entrega de notificaciones | Sin base propia inicialmente |
+| API Gateway | Entry point, routes, initial JWT validation, and edge limits | None |
+| Auth Service | Users, credentials, roles, permissions, and tokens | Oracle `AUTH_SERVICE` |
+| Product Service | Categories, products, current prices, and image URLs | Oracle `PRODUCT_SERVICE` |
+| Inventory Service | Stock, reservations, and idempotency; movements require explicit design | Oracle `INVENTORY_SERVICE` |
+| Cart Service | Carts and their items | MongoDB `shopping_cart` |
+| Order Service | Orders, commercial snapshots, and checkout coordination | Oracle `ORDER_SERVICE` |
+| Payment Service | Payments and transactions with a simulated provider | Oracle `PAYMENT_SERVICE` |
+| Notification Service | Event consumption and notification delivery | No database initially |
 
-Cada servicio es dueño exclusivo de sus datos. No hay claves foráneas, consultas
-SQL ni joins entre esquemas de servicios. Las referencias cruzadas son IDs
-lógicos que se validan por API/eventos cuando la regla de negocio lo requiere.
-El esquema legado `ecommerce` no es parte de esta aplicación.
+Each service is the exclusive owner of its data. There are no foreign keys, SQL
+queries, or joins across service schemas. Cross-service references are logical
+IDs validated through APIs/events when required by business rules. The legacy
+`ecommerce` schema is not part of this application.
 
-### Modelos aprobados en el diseño de datos
+### Models Approved in the Data Design
 
 - **Auth:** `USERS`, `ROLES`, `USER_ROLES`, `PERMISSIONS`,
   `ROLE_PERMISSIONS`, `REFRESH_TOKENS`.
@@ -104,174 +108,210 @@ El esquema legado `ecommerce` no es parte de esta aplicación.
 - **Inventory:** `INVENTORY_STOCK`, `INVENTORY_RESERVATIONS`,
   `INVENTORY_RESERVATION_ITEMS`, `IDEMPOTENCY_KEYS`, `OUTBOX_EVENTS`,
   `INBOX_EVENTS`.
-- **Cart:** colección `carts`, un documento activo por usuario e ítems
-  embebidos.
+- **Cart:** `carts` collection, one active document per user, with embedded
+  items.
 - **Order:** `ORDERS`, `ORDER_ITEMS`, `ORDER_ADDRESSES`, `ORDER_HISTORY`,
   `IDEMPOTENCY_KEYS`, `OUTBOX_EVENTS`, `INBOX_EVENTS`.
 - **Payment:** `PAYMENTS`, `PAYMENT_TRANSACTIONS`, `IDEMPOTENCY_KEYS`,
   `OUTBOX_EVENTS`, `INBOX_EVENTS`.
-- **Notification/Gateway:** sin esquema de negocio propio en la primera etapa.
+- **Notification/Gateway:** no business schema of their own in the first stage.
 
-Los tipos Oracle, longitudes, constraints, índices, auditoría histórica y seeds
-son los especificados en el diseño de base de datos. Cada cambio posterior se
-realiza con una migración nueva; no se edita un changeset aplicado.
-El diseño v1 no incluye una tabla independiente de movimientos de inventario;
-definirla y aprobarla antes de prometer historial de movimientos persistido.
+Oracle types, lengths, constraints, indexes, historical auditing, and seeds are
+specified in the database design. Each subsequent change must use a new
+migration; an applied changeset must not be edited.
+The v1 design does not include a separate inventory-movement table; define and
+approve one before promising a persisted movement history.
 
-## 5. Seguridad, roles y visibilidad del catálogo
+## 5. Security, Roles, and Catalog Visibility
 
-- Auth Service autentica y emite JWT. El Gateway y cada servicio protegido
-  validan el token; la autorización no depende solamente del Gateway.
-- `ADMIN` puede administrar y consultar los estados del catálogo autorizados.
-  `CUSTOMER` solo puede consultar productos `ACTIVE`.
-- El servidor aplica la visibilidad según la identidad/rol autenticado. Un
-  cliente no puede obtener productos no activos enviando `status=DRAFT` o
-  `status=INACTIVE` como parámetro.
-- `status` sí es un criterio de filtro útil para consultas autorizadas de
-  administración; no existe un estado predeterminado implícito al crear un
-  producto: la solicitud declara el estado.
-- Una categoría inactiva no se puede asignar a un producto nuevo, reclasificar
-  ni usar para activar un producto.
-- Credenciales y claves se mantienen fuera del repositorio. Contraseñas se
-  guardan con hash; tokens y secretos nunca se escriben en logs.
-- Datos de prueba no deben habilitar envíos reales ni pagos reales.
+- Auth Service authenticates users and issues JWTs. The Gateway and each
+  protected service validate the token; authorization does not depend on the
+  Gateway alone.
+- `ADMIN` may administer and query authorized catalog statuses. `CUSTOMER` may
+  query only `ACTIVE` products.
+- The server applies visibility based on the authenticated identity/role. A
+  customer cannot retrieve inactive products by sending `status=DRAFT` or
+  `status=INACTIVE` as a parameter.
+- `status` is a useful filter criterion for authorized administrative queries;
+  there is no implicit default status when creating a product: the request
+  declares the status.
+- An inactive category cannot be assigned to a new product, used to
+  reclassify a product, or used to activate a product.
+- Credentials and keys are kept outside the repository. Passwords are stored
+  as hashes; tokens and secrets are never written to logs.
+- Test data must not enable real email delivery or real payments.
 
-## 6. API, DTOs y validación
+## 6. API, DTOs, and Validation
 
-- APIs JSON versionadas bajo `/api/v1`; las respuestas nunca exponen entidades
-  JPA ni documentos internos.
-- Controllers traducen HTTP a casos de uso; los servicios aplican reglas de
-  negocio y transacciones. DTOs de request usan Jakarta Bean Validation;
-  errores se normalizan mediante un handler central.
-- Listados admiten filtros tipados, paginación y ordenamiento acotado. En Spring
-  MVC, `@ModelAttribute` enlaza query parameters (`name`, `sku`, `categoryId`,
-  `status`, `minPrice`, `maxPrice`) al `ProductFilter`; no se necesita un
-  `Map` ni `ObjectMapper`.
-- Las propiedades de orden se permiten por recurso mediante allow-list. Nunca
-  se usan directamente nombres arbitrarios enviados por el cliente en una
-  consulta. Página y tamaño tienen valores por defecto y tamaño máximo.
-- Respuestas de validación son `400`, recurso inexistente `404`, conflicto de
-  unicidad o versión `409`; no se exponen SQL, stack traces ni detalles internos.
-- Producto: crear, obtener, actualizar y desactivar (soft delete). `DELETE`
-  cambia el estado a `INACTIVE`, conserva la fila y retorna `204`. La versión
-  esperada protege actualizaciones/desactivaciones contra escrituras obsoletas.
-- Las rutas definitivas de catálogo/admin se fijarán en el contrato de API; no
-  se duplicarán controllers para el mismo caso de uso sin una diferencia real
-  de autorización o representación.
+- Versioned JSON APIs under `/api/v1`; responses never expose JPA entities or
+  internal documents.
+- Controllers translate HTTP into use cases; services apply business rules and
+  transactions. Request DTOs use Jakarta Bean Validation; errors are
+  normalized by a central handler.
+- Listings support typed filters, pagination, and bounded sorting. In Spring
+  MVC, `@ModelAttribute` binds query parameters (`name`, `sku`, `categoryId`,
+  `status`, `minPrice`, `maxPrice`) to `ProductFilter`; neither a `Map` nor an
+  `ObjectMapper` is needed.
+- Sort properties are allow-listed per resource. Arbitrary names supplied by
+  the client are never used directly in a query. Page and size have defaults
+  and a maximum size.
+- Validation responses are `400`, missing resources `404`, and uniqueness or
+  version conflicts `409`; SQL, stack traces, and internal details are not
+  exposed.
+- Product operations: create, retrieve, update, and deactivate (soft delete).
+  `DELETE` changes the status to `INACTIVE`, preserves the row, and returns
+  `204`. The expected version protects updates/deactivations from stale writes.
+- Final catalog/admin routes will be established in the API contract; do not
+  duplicate controllers for the same use case without a real difference in
+  authorization or representation.
 
-## 7. Concurrencia, transacciones y consultas
+## 7. Concurrency, Transactions, and Queries
 
-- Oracle usa transacciones locales cortas. `@Version` protege actualizaciones
-  optimistas; el cliente recibe conflicto ante versión obsoleta o locking
-  concurrente.
-- Imágenes son parte del agregado producto: sus cambios validan la versión y
-  fuerzan incremento de `Product.VERSION`. La restricción de Oracle garantiza
-  como máximo una imagen principal.
-- Inventory aplica actualizaciones atómicas que impiden stock negativo; locks
-  se eligen según una invariante medida, no por defecto.
-- Cart usa operaciones Mongo atómicas con versión/condición cuando corresponda.
-- Operaciones críticas reintentables (checkout, reservas, pagos) usan
-  idempotency keys persistidas y respuestas reproducibles.
-- Eventos: el cambio de negocio y `OUTBOX_EVENTS` se confirman juntos; los
-  consumidores deduplican con `INBOX_EVENTS`. Se asume entrega al menos una vez.
-- Checkout usa Saga y compensaciones; ningún timeout de pago se reintenta a
-  ciegas ni se supone éxito/fallo sin reconciliar el estado.
-- Relaciones JPA se mantienen `LAZY`; se usan `EntityGraph`, proyecciones o
-  queries explícitas en las lecturas que lo necesitan. `EAGER` no es una cura
-  general para N+1. `open-in-view` permanece desactivado.
-- Los servicios Spring singleton son stateless. No se protegen datos
-  persistentes con locks en memoria, `synchronized` o mapas concurrentes.
+- Oracle uses short local transactions. `@Version` protects optimistic
+  updates; the client receives a conflict for a stale version or concurrent
+  locking.
+- Images are part of the product aggregate: their changes validate the version
+  and force `Product.VERSION` to increment. Oracle constraints guarantee at
+  most one primary image.
+- Inventory applies atomic updates that prevent negative stock; locks are
+  chosen based on a measured invariant, not by default.
+- Cart uses atomic Mongo operations with version/condition checks where
+  appropriate.
+- Critical retryable operations (checkout, reservations, payments) use
+  persisted idempotency keys and replayable responses.
+- Events: the business change and `OUTBOX_EVENTS` are committed together;
+  consumers deduplicate with `INBOX_EVENTS`. At-least-once delivery is assumed.
+- Checkout uses a Saga and compensations; payment timeouts are never blindly
+  retried, and success/failure is never assumed without reconciling the state.
+- JPA relationships remain `LAZY`; use `EntityGraph`, projections, or explicit
+  queries for reads that need them. `EAGER` is not a general cure for N+1.
+  `open-in-view` remains disabled.
+- Spring singleton services are stateless. Do not protect persistent data with
+  in-memory locks, `synchronized`, or concurrent maps.
 
-## 8. Importación y exportación de productos
+## 7.b. Testing Architecture
 
-La descarga eficiente y segura de archivos grandes es un requisito explícito
-del feedback. Los endpoints de importación se consideran una capacidad derivada
-para administrar el catálogo y deben compartir controles y límites.
+See `../testing-standards/testing-standards.md` for the complete document.
 
-### Exportación
+### Testing Layers
 
-- Endpoint de administración, método `GET`, exporta el resultado de filtros
-  autorizados a CSV UTF-8; el formato final del contrato queda sujeto a revisión.
-- La respuesta se transmite progresivamente (`StreamingResponseBody` o
-  mecanismo equivalente), sin materializar el catálogo completo en memoria.
-  Leer en bloques acotados, definir timeout y cerrar recursos al terminar o si
-  el cliente cancela la descarga.
-- El nombre del archivo es generado por el servidor; enviar `Content-Type` y
-  `Content-Disposition` seguros. No aceptar rutas/filename del cliente.
-- Proteger contra CSV/formula injection al exportar valores que comiencen con
-  caracteres interpretables por hojas de cálculo.
-- La exportación requiere rol administrativo; auditar actor, filtros y
-  resultado, sin guardar todo el contenido del archivo en logs.
+| Layer | Responsibility | Database |
+|------|-----------------|---------------|
+| **Unit** | Pure logic, mappers, validators, utilities, specifications | No (mocks) |
+| **Service** | Business rules, transactions, exceptions, optimistic locking | No (mocks) |
+| **Controller** | HTTP contract, validation, status codes, security | No (MockMvc) |
+| **Repository Integration** | Real JPA, constraints, indexes, Liquibase, Hibernate mapping, locking | Oracle Testcontainers |
 
-### Importación
+### Key Decisions
 
-- Endpoint de administración `POST multipart/form-data`; parsear por streaming,
-  no cargar el archivo entero en heap. Verificar tamaño, tipo/formato real,
-  encoding, cabeceras, columnas, número de filas y límites de tiempo.
-- Validar por registro usando las reglas del dominio y constraints Oracle.
-  Informar fila/campo y resultado sin incluir secretos ni detalles internos.
-- El contrato debe decidir si la importación crea solamente o también actualiza
-  por SKU, cómo resuelve categorías (se recomienda `slug`) y si los errores
-  permiten importación parcial o revierten el lote.
-- Para lotes acotados, usar procesamiento y commits por bloques definidos.
-  Para volúmenes grandes, usar job asíncrono con estado consultable y
-  almacenamiento temporal compartido/durable; no usar memoria local como
-  staging entre réplicas.
-- Limitar concurrencia y conexiones para no agotar Hikari/Oracle; hacer el
-  proceso idempotente o devolver claramente el resultado antes de reintentar.
-- La carga de archivos de imagen queda fuera del alcance: solo se importan URLs.
+- **Mockito strict stubbing** by default through `MockitoExtension`; `lenient()` is prohibited.
+- **Real entities/DTOs** in tests; mocks only for external collaborators (repositories, mappers, external services).
+- **Stubs per test**, not in `@BeforeEach` unless setup is genuinely shared.
+- **`verifyNoInteractions()`** in negative tests to confirm downstream work is not performed after failure.
+- **Oracle Testcontainers** with a pinned image (`gvenzl/oracle-free:23-slim-faststart`); never `latest`.
+- **Real Liquibase** runs the master changelog with service contexts; Hibernate uses `ddl-auto: validate`.
+- **No local Oracle fallback**: fail clearly if Docker is unavailable.
+- **JaCoCo** runs in the `verify` phase; coverage is advisory, with no arbitrary thresholds.
+- **Maven**: unit tests do not require Docker; integration tests do; `verify` runs all tests.
 
-Antes de implementar importación se aprobarán explícitamente formato/columnas,
-política SKU, categorías, atomicidad/errores, límites y umbral síncrono/asíncrono.
+### Isolation
 
-## 9. Checkout y estados distribuidos
+- Disposable Testcontainers database = primary isolation boundary.
+- `@DataJpaTest` + transactional rollback per test.
+- `saveAndFlush()` to force SQL execution and surface constraints in the test.
+- Build test data within each test, with no shared state in `@BeforeEach`.
 
-1. El usuario autenticado solicita checkout; Order obtiene el carrito y
-   valida/recalcula el snapshot de nombre, SKU, precio y moneda.
-2. Order crea una orden `PENDING` con clave idempotente.
-3. Inventory reserva cantidades de forma atómica; si falla, Order cancela.
-4. Si la reserva se confirma, Order solicita un pago idempotente a Payment.
-5. Pago rechazado libera la reserva y cancela la orden.
-6. Pago aprobado permite confirmar reserva y orden; fallos posteriores se
-   recuperan/compensan, incluyendo reembolso cuando aplique.
-7. Los eventos se publican desde outbox; Notification consume y deduplica.
+## 8. Product Import and Export
 
-Los estados y transiciones definitivos se documentan junto con las operaciones
-de cada servicio; no se modifica una orden histórica cuando cambie el catálogo.
+Efficient and secure downloads of large files are an explicit requirement from
+the feedback. Import endpoints are considered a derived catalog-administration
+capability and must share the same controls and limits.
 
-## 10. Práctica técnica derivada del feedback
+### Export
 
-El proyecto debe incluir ejercicios verificables, no solo dependencias:
+- Administrative endpoint using `GET`, exporting authorized filter results to
+  UTF-8 CSV; the final contract format remains subject to review.
+- Stream the response progressively (`StreamingResponseBody` or an equivalent
+  mechanism), without materializing the entire catalog in memory. Read in
+  bounded batches, define a timeout, and close resources when complete or if
+  the client cancels the download.
+- The server generates the filename; send safe `Content-Type` and
+  `Content-Disposition` headers. Do not accept client-supplied paths/filenames.
+- Protect against CSV/formula injection when exporting values that begin with
+  characters interpreted by spreadsheets.
+- Export requires an administrative role; audit the actor, filters, and
+  result without storing the entire file contents in logs.
 
-- Java Core: ThreadLocal/limpieza, sincronización, atomics, executor,
-  CompletableFuture, timeout, virtual threads según el JDK efectivo, dumps y
-  profiling.
-- Rendimiento: Ley de Little, latencia/throughput, pools HTTP y Hikari,
-  despliegues con varias instancias y diagnóstico de saturación.
-- Spring: proxy y propagación transaccional, rollback/self-invocation,
-  validación, seguridad, N+1 y pruebas MockMvc/Oracle.
-- MongoDB: updates atómicos de arrays, índices, `explain`, aggregation,
-  consistencia y transacciones.
-- Resiliencia: timeout, retry seguro, circuit breaker, bulkhead, fallback,
-  idempotencia, Saga y outbox.
-- Angular: RxJS, lifecycle/unsubscriptions, OnPush/Signals, paginación y
-  virtualización, seguridad y diagnóstico con DevTools. React queda como
-  frontend posterior que consume el mismo contrato.
-- Operación: métricas/logs, Docker, CI/CD, probes y Kubernetes cuando los
-  servicios estén estables.
+### Import
 
-## 11. Decisiones que requieren aprobación antes de expandir alcance
+- Administrative `POST multipart/form-data` endpoint; parse as a stream rather
+  than loading the entire file into heap. Verify size, actual type/format,
+  encoding, headers, columns, row count, and time limits.
+- Validate each record using domain rules and Oracle constraints. Report the
+  row/field and result without including secrets or internal details.
+- The contract must decide whether import only creates or also updates by SKU,
+  how categories are resolved (`slug` is recommended), and whether errors
+  allow partial imports or roll back the batch.
+- For bounded batches, use defined chunk processing and commits. For large
+  volumes, use an asynchronous job with queryable status and shared/durable
+  temporary storage; do not use local memory as staging between replicas.
+- Limit concurrency and connections to avoid exhausting Hikari/Oracle; make
+  the process idempotent or clearly return its result before retrying.
+- Image-file uploads are out of scope: only URLs are imported.
 
-1. CSV y su esquema/columnas/versionado.
-2. Importación create-only frente a upsert por SKU; tratamiento de SKU repetido.
-3. Atomicidad, importación parcial y formato del reporte de errores.
-4. Límites de tamaño/filas y cuándo una importación se convierte en job
-   asíncrono; tecnología de staging compartido.
-5. Ruta HTTP final y políticas de autorización diferenciadas para administración
-   y catálogo CUSTOMER.
-6. Retención, acceso y exposición de auditoría histórica, especialmente datos
-   personales.
+Before implementing import, explicitly approve the format/columns, SKU policy,
+categories, atomicity/errors, limits, and synchronous/asynchronous threshold.
 
-No añadir tarjetas reales, almacenamiento de imágenes, Redis, Kafka o
-complejidad asíncrona al CRUD local hasta que la fase y el caso de uso definidos
-lo requieran.
+## 9. Checkout and Distributed States
+
+1. The authenticated user requests checkout; Order retrieves the cart and
+   validates/recalculates the name, SKU, price, and currency snapshot.
+2. Order creates a `PENDING` order with an idempotency key.
+3. Inventory atomically reserves quantities; if it fails, Order cancels.
+4. If the reservation succeeds, Order requests an idempotent payment from
+   Payment.
+5. A rejected payment releases the reservation and cancels the order.
+6. An approved payment allows the reservation and order to be confirmed;
+   subsequent failures are recovered/compensated, including a refund where
+   applicable.
+7. Events are published from the outbox; Notification consumes and deduplicates
+   them.
+
+Final states and transitions are documented alongside each service's
+operations; a historical order is not modified when the catalog changes.
+
+## 10. Technical Practice Derived from Feedback
+
+The project must include verifiable exercises, not just dependencies:
+
+- Java Core: ThreadLocal/cleanup, synchronization, atomics, executor,
+  CompletableFuture, timeout, virtual threads according to the effective JDK,
+  dumps, and profiling.
+- Performance: Little's Law, latency/throughput, HTTP and Hikari pools,
+  multi-instance deployments, and saturation diagnostics.
+- Spring: proxy and transaction propagation, rollback/self-invocation,
+  validation, security, N+1, and MockMvc/Oracle tests.
+- MongoDB: atomic array updates, indexes, `explain`, aggregation, consistency,
+  and transactions.
+- Resilience: timeout, safe retry, circuit breaker, bulkhead, fallback,
+  idempotency, Saga, and outbox.
+- Angular: RxJS, lifecycle/unsubscriptions, OnPush/Signals, pagination and
+  virtualization, security, and DevTools diagnostics. React remains a later
+  frontend consuming the same contract.
+- Operations: metrics/logs, Docker, CI/CD, probes, and Kubernetes once services
+  are stable.
+
+## 11. Decisions Requiring Approval Before Expanding Scope
+
+1. CSV format and its schema/columns/versioning.
+2. Create-only import versus upsert by SKU; handling of duplicate SKUs.
+3. Atomicity, partial imports, and error-report format.
+4. Size/row limits and when an import becomes an asynchronous job; shared
+   staging technology.
+5. Final HTTP route and authorization policies differentiated for
+   administration and the CUSTOMER catalog.
+6. Retention, access, and exposure of historical auditing, especially
+   personal data.
+
+Do not add real cards, image storage, Redis, Kafka, or asynchronous complexity
+to local CRUD until the defined phase and use case require them.

@@ -1,289 +1,310 @@
-# Plan de implementación final — Shopping Cart Platform
+# Final Implementation Plan — Shopping Cart Platform
 
-> Estado: hoja de ruta consolidada para ejecutar incrementalmente el diseño
-> final. Cada fase debe compilar, probarse y dejar un incremento ejecutable.
+> Status: consolidated roadmap for incrementally implementing the final design.
+> Each phase must compile, pass tests, and produce an executable increment.
 
-## 1. Propósito y reglas de ejecución
+## 1. Purpose and Execution Rules
 
-Este plan convierte el diseño final y el feedback técnico en entregas pequeñas.
-Las prioridades son: corrección funcional, contrato claro, integridad de datos,
-pruebas, seguridad y después escalabilidad. No se implementan todos los patrones
-ni toda la infraestructura de una vez.
+This plan turns the final design and technical feedback into small deliverables.
+Priorities are functional correctness, a clear contract, data integrity,
+testing, security, and then scalability. Do not implement all patterns or all
+infrastructure at once.
 
-Reglas:
+**Testing standards**: see `../testing-standards/testing-standards.md` for
+JUnit 5, Mockito (strict stubbing), test layers, Oracle Testcontainers,
+Liquibase, Maven execution, and coverage conventions.
 
-- Antes de cada incremento, confirmar alcance y contrato; no inventar campos o
-  transiciones mientras se codifica.
-- Modificar esquemas solo con migraciones versionadas. Nunca editar un
-  changeset aplicado ni enlazar `liquibase:update` al build normal.
-- Mantener secretos fuera de Git y separados por servicio/esquema.
-- Construir y probar en pasos pequeños; verificar éxito y casos negativos.
-- No hacer llamadas remotas dentro de una transacción de base de datos.
-- No usar `@Async`, executors propios, locks en memoria o reintentos genéricos
-  sin un caso de uso, límites y estrategia de fallo definidos.
-- Mantener los documentos de feedback y diseño de datos como entradas de
-  trazabilidad; las decisiones aprobadas nuevas se reflejan en los dos planes
-  finales antes de cambiar contratos.
+Rules:
 
-## 2. Estado observado y alcance del repositorio
+- Before each increment, confirm scope and contract; do not invent fields or
+  transitions while coding.
+- Modify schemas only through versioned migrations. Never edit an applied
+  changeset or bind `liquibase:update` to the normal build.
+- Keep secrets out of Git and separate by service/schema.
+- Build and test in small steps; verify success and negative cases.
+- Do not make remote calls inside a database transaction.
+- Do not use `@Async`, custom executors, in-memory locks, or generic retries
+  without a defined use case, limits, and failure strategy.
+- Keep the feedback and data-design documents as traceability inputs; reflect
+  newly approved decisions in the two final plans before changing contracts.
 
-Al consolidar este plan:
+## 2. Observed State and Repository Scope
 
-- El backend Maven está bajo `app/backend/shopping-cart-api`, usa Java release
-  27 y Spring Boot 4.2.0 según los POM actuales.
-- Existe código de `product-service` y `api-gateway`; el módulo Product compila.
-  Los demás servicios están definidos en el plan y/o en el parent Maven, pero
-  sus directorios de implementación todavía no están presentes en el árbol
-  inspeccionado.
-- `migrations/oracle` contiene changelogs por servicio y
-  `migrations/mongodb` contiene el ejecutor de Cart; validar estado real de cada
-  esquema antes de aplicar cambios.
-- Product tiene entidades, DTOs, mappers, filtros, specification y servicios
-  en progreso; controller, import/export, seguridad integrada y pruebas de
-  aceptación deben cerrarse/validarse antes de considerarlo terminado.
-- El frontend Angular/React está previsto en el repositorio; su integración
-  ocurre después de estabilizar contratos backend.
+At the time this plan was consolidated:
 
-Este estado es una línea base, no una afirmación de que todos los módulos estén
-listos. Revalidarlo al iniciar cada fase.
+- The Maven backend is under `app/backend/shopping-cart-api` and uses Java
+  release 27 and Spring Boot 4.2.0 according to the current POMs.
+- Code exists for `product-service` and `api-gateway`; the Product module
+  compiles. The other services are defined in the plan and/or Maven parent,
+  but their implementation directories were not yet present in the inspected
+  tree.
+- `migrations/oracle` contains per-service changelogs, and
+  `migrations/mongodb` contains the Cart runner; verify the actual state of
+  each schema before applying changes.
+- Product has entities, DTOs, mappers, filters, specification, and services in
+  progress; the controller, import/export, integrated security, and acceptance
+  tests must be completed/validated before it is considered finished.
+- Angular/React frontend projects are planned in the repository; integration
+  follows stabilization of backend contracts.
 
-### Cobertura actual del feedback en código
+This state is a baseline, not a claim that all modules are ready. Revalidate it
+at the start of each phase.
 
-Los planes finales incluyen el feedback como objetivos de implementación y
-práctica, pero eso no significa que la aplicación ya cubra todos esos temas. En
-el estado del repositorio revisado:
+### Current Code Coverage of Feedback
 
-| Tema del feedback | Estado en el código |
+The final plans include feedback as implementation and practice objectives,
+but that does not mean the application already covers every topic. In the
+reviewed repository state:
+
+| Feedback topic | Code status |
 |---|---|
-| Product CRUD, validación, DTOs, filtros, paginación y persistencia Oracle | Parcial/en desarrollo; módulo compila, pero faltan pruebas de aceptación y autorización integrada |
-| Concurrencia optimista | Parcial en Product mediante `@Version`; falta probar conflictos concurrentes reales |
-| Streaming seguro de archivos grandes | Pendiente; exportación aún no implementada |
-| Importación de productos | Pendiente y derivada del requisito de archivos; requiere aprobar su contrato |
-| Autenticación, JWT y autorización por roles | Pendiente en servicios; necesario antes de exponer rutas administrativas |
-| Redis y consistencia de caché | Pendiente |
-| MongoDB avanzado y Cart Service | Pendiente |
-| Inventory, Order/Checkout y Payment | Pendiente |
-| Kafka, Inbox/Outbox y Notification | Pendiente |
-| Pruebas MockMvc, Testcontainers, WireMock y carga/concurrencia | Pendiente de verificar/implementar para los casos del feedback |
-| Angular/RxJS, seguridad frontend y rendimiento UI | Fuera de los módulos backend inspeccionados; validar en los proyectos frontend |
-| Diagnóstico de producción, profiling, Docker/CI/CD/Kubernetes | Pendiente |
+| Product CRUD, validation, DTOs, filters, pagination, and Oracle persistence | Partial/in progress; module compiles, but acceptance tests and integrated authorization are missing |
+| Optimistic concurrency | Partial in Product through `@Version`; real concurrent conflicts still need testing |
+| Safe streaming of large files | Pending; export is not yet implemented |
+| Product import | Pending and derived from the file requirement; contract approval is required |
+| Authentication, JWT, and role-based authorization | Pending in services; required before exposing administrative routes |
+| Redis and cache consistency | Pending |
+| Advanced MongoDB and Cart Service | Pending |
+| Inventory, Order/Checkout, and Payment | Pending |
+| Kafka, Inbox/Outbox, and Notification | Pending |
+| MockMvc, Testcontainers, WireMock, and load/concurrency tests | Pending verification/implementation for the feedback scenarios |
+| Angular/RxJS, frontend security, and UI performance | Outside the inspected backend modules; validate in the frontend projects |
+| Production diagnostics, profiling, Docker/CI/CD/Kubernetes | Pending |
 
-Por tanto, el código actual no cubre todavía el feedback completo. Esta matriz
-evita confundir cobertura documental con funcionalidad implementada y se debe
-actualizar junto con cada fase, después de inspeccionar código y ejecutar sus
-pruebas.
+Therefore, the current code does not yet cover all feedback. This matrix
+prevents confusing documented coverage with implemented functionality and
+must be updated with each phase, after inspecting code and running its tests.
 
-## 3. Secuencia de fases
+## 3. Phase Sequence
 
-### Fase 0 — Congelar el diseño y preparar el entorno
+### Phase 0 — Freeze the Design and Prepare the Environment
 
-- Revisar los dos planes finales; registrar las decisiones pendientes como
-  bloqueos antes de desarrollar funcionalidad dependiente.
-- Confirmar JDK/Maven efectivos, módulos del reactor y comandos de build/test.
-- Revisar migraciones con `status`, `validate` y SQL generado; no ejecutar
-  `dropAll` contra datos persistentes.
-- Confirmar esquemas Oracle propietarios, perfiles Liquibase y variables
-  locales; separar credenciales administrativas de las credenciales de servicio.
-- Definir contratos API/error, nomenclatura, OpenAPI si se adopta, logging y
-  health/readiness básicos.
+- Review the two final plans; record pending decisions as blockers before
+  developing dependent functionality.
+- Confirm the effective JDK/Maven, reactor modules, and build/test commands.
+- Review migrations with `status`, `validate`, and generated SQL; do not run
+  `dropAll` against persistent data.
+- Confirm Oracle schema owners, Liquibase profiles, and local variables;
+  separate administrative credentials from service credentials.
+- Define API/error contracts, naming, OpenAPI if adopted, logging, and basic
+  health/readiness.
 
-**Salida:** compilación base reproducible, ambientes locales documentados,
-modelos y cambios de esquema revisados.
+**Exit criteria:** reproducible baseline build, documented local environments,
+and reviewed models and schema changes.
 
-### Fase 1 — Completar Product Service (administración local)
+### Phase 1 — Complete Product Service (Local Administration)
 
-- Cerrar CRUD de producto, categoría activa, imágenes por URL, DTOs, validación,
-  mapper, filtros `name/sku/categoryId/status/minPrice/maxPrice`, Specification
-  y respuesta paginada.
-- Asegurar versiones optimistas, soft delete, unicidad SKU, categoría activa y
-  única imagen principal.
-- Validar allow-list de sort y límites de paginación en el servicio; evitar
-  N+1 con EntityGraph/proyecciones específicas.
-- Mantener los endpoints administrativos limitados al entorno local mientras
-  Auth todavía no esté integrado; no exponerlos externamente sin protección.
-- Definir contrato de importación/exportación antes del código: CSV/encoding,
-  columnas, create/upsert, categorías, atomicidad/errores, límites, job
-  asíncrono y staging. No inventar el comportamiento.
-- Implementar exportación solo tras aprobación: `GET`, autorización admin,
-  filtros consistentes, streaming por bloques, memoria acotada, filename seguro,
-  protección CSV injection, cancelación/timeouts y pruebas de archivo grande.
-- Implementar importación solo tras aprobación: `POST multipart`, parser
-  streaming, validación por fila, límites, commits por lote o job durable según
-  decisión, resultado idempotente y reporte de errores.
+- Complete product CRUD, active category, image URLs, DTOs, validation,
+  mapper, `name/sku/categoryId/status/minPrice/maxPrice` filters, Specification,
+  and paginated responses.
+- Ensure optimistic versions, soft delete, SKU uniqueness, active categories,
+  and a single primary image.
+- Validate the sort allow-list and pagination limits in the service; avoid N+1
+  with specific EntityGraphs/projections.
+- Keep administrative endpoints limited to the local environment while Auth
+  is not integrated; do not expose them externally without protection.
+- Define the import/export contract before coding: CSV/encoding, columns,
+  create/upsert, categories, atomicity/errors, limits, asynchronous jobs, and
+  staging. Do not invent behavior.
+- Implement export only after approval: `GET`, admin authorization, consistent
+  filters, batch streaming, bounded memory, safe filename, CSV injection
+  protection, cancellation/timeouts, and large-file tests.
+- Implement import only after approval: `POST multipart`, streaming parser,
+  per-row validation, limits, batch commits or durable job according to the
+  decision, idempotent result, and error report.
 
-**Pruebas mínimas:** create/read/update/deactivate, versiones obsoletas,
-SKU duplicado, categoría inactiva, filtrado por rol/estado, límites/sort,
-paginación, N+1, import/export con archivo pequeño y grande, CSV malformado,
-contenido hostil, desconexión de cliente y rollback.
+**Unit and service tests (see `../testing-standards/testing-standards.md`):**
+- Service tests: create/read/update/deactivate, stale versions (optimistic lock),
+  duplicate SKU, inactive category, sort/pagination validation, N+1.
+- Mapper tests: toEntity, toResponse, toSummary, updateEntity.
+- Specification/Filter tests: combined filters, pagination, sorting.
+- Utility tests: SortValidationUtils (existing), ResponseUtils.
+- Controller tests (MockMvc): CRUD endpoints, validation, error codes.
+- No `lenient()`; stubs per test; real entities; `verifyNoInteractions` in negative tests.
 
-**Salida:** contrato de producto estable y trazado al modelo Oracle.
+**Repository integration tests (Oracle Testcontainers):**
+- CategoryRepository: findBySlug, findByActive, pagination, unique slug constraint.
+- ProductRepository: findBySku, findByCategory, Specification queries, unique SKU, optimistic lock.
+- ProductImageRepository: findByProductIdAndIsPrimary, primary image constraint.
+- Liquibase: master changelog with `product-service` context; Hibernate `validate`.
 
-### Fase 2 — Auth Service y autorización de catálogo
+**Exit criteria:** stable product contract traceable to the Oracle model.
 
-- Implementar usuarios/roles/permisos, hashing seguro, access/refresh tokens,
-  expiración, renovación y revocación según el modelo aprobado.
-- Proteger rutas mediante JWT y authorities. Implementar `ADMIN` y `CUSTOMER`;
-  el Gateway no reemplaza la autorización de los servicios.
-- Integrar autorización con Product Service: administración puede consultar
-  estados permitidos; CUSTOMER solo `ACTIVE`, aunque intente cambiar el query.
-- Probar login, tokens inválidos/expirados, renovación/revocación, acceso
-  permitido/denegado y persistencia.
-- Nunca registrar password/hash/token; limitar campos de auditoría.
+### Phase 2 — Auth Service and Catalog Authorization
 
-**Salida:** identidad utilizable para proteger endpoints y probar visibilidad
-por rol. No hacer pagos ni invocar Auth desde cada petición protegida.
+- Implement users/roles/permissions, secure hashing, access/refresh tokens,
+  expiration, renewal, and revocation according to the approved model.
+- Protect routes with JWT and authorities. Implement `ADMIN` and `CUSTOMER`;
+  the Gateway does not replace service authorization.
+- Integrate authorization with Product Service: administrators may query
+  permitted statuses; CUSTOMER may query only `ACTIVE`, even when attempting
+  to change the query.
+- Test login, invalid/expired tokens, renewal/revocation, allowed/denied access,
+  and persistence.
+- Never log passwords/hashes/tokens; limit audit fields.
 
-### Fase 3 — Inventory Service
+**Exit criteria:** identity usable to protect endpoints and test role-based
+visibility. Do not make payments or invoke Auth on every protected request.
 
-- Crear/actualizar stock y consultar disponibilidad.
-- Diseñar reserva, confirmación y liberación con operaciones atómicas que no
-  permitan existencias negativas.
-- Aplicar optimistic locking o locking condicional respaldado por la base,
-  incluyendo concurrencia real desde transacciones separadas.
-- Implementar claves idempotentes e inbox/outbox. No añadir una tabla de
-  movimientos hasta que su modelo y reglas estén aprobados.
-- Validar que referencias lógicas a productos se resuelvan por API/contrato; no
-  consultar `PRODUCT_SERVICE`.
+### Phase 3 — Inventory Service
 
-**Pruebas:** dos compradores compiten por últimas unidades, reserva duplicada,
-reintento, liberación/confirmación y caída a mitad de operación.
+- Create/update stock and query availability.
+- Design reservation, confirmation, and release using atomic operations that
+  prevent negative inventory.
+- Apply optimistic locking or database-backed conditional locking, including
+  real concurrency from separate transactions.
+- Implement idempotency keys and inbox/outbox. Do not add a movement table
+  until its model and rules are approved.
+- Ensure logical product references are resolved through APIs/contracts; do
+  not query `PRODUCT_SERVICE`.
 
-### Fase 4 — Cart Service (MongoDB)
+**Tests:** two buyers competing for the last units, duplicate reservation,
+retry, release/confirmation, and failure midway through an operation.
 
-- Implementar un carrito activo por usuario, lectura/actualización de ítems,
-  cantidades y subtotal usando el modelo aprobado.
-- Usar `$set`, `$inc`, operaciones atómicas de arrays, filtros posicionales e
-  índices adecuados; evitar leer y reescribir todo el documento cuando no sea
-  necesario.
-- Medir consultas con `explain()`/`executionStats`; definir límites de items y
-  reglas de precio (el precio autoritativo se valida al checkout).
-- Probar duplicados, operaciones simultáneas, concurrencia condicional e
-  idempotencia según el contrato.
+### Phase 4 — Cart Service (MongoDB)
 
-### Fase 5 — Order Service y checkout
+- Implement one active cart per user, item retrieval/update, quantities, and
+  subtotal using the approved model.
+- Use `$set`, `$inc`, atomic array operations, positional filters, and
+  appropriate indexes; avoid reading and rewriting the entire document when
+  unnecessary.
+- Measure queries with `explain()`/`executionStats`; define item limits and
+  price rules (the authoritative price is validated at checkout).
+- Test duplicates, concurrent operations, conditional concurrency, and
+  idempotency according to the contract.
 
-- Crear órdenes idempotentes con snapshots de SKU/nombre/precio/moneda y
-  dirección; no depender del catálogo para reescribir historial.
-- Coordinar la Saga: carrito -> orden PENDING -> reserva -> pago ->
-  confirmación; persistir estados que permitan reanudar/reconciliar.
-- Implementar compensaciones: pago rechazado libera inventario y cancela; pago
-  aprobado con fallo posterior requiere recuperación/reembolso.
-- Usar `IDEMPOTENCY_KEYS`, `INBOX_EVENTS` y `OUTBOX_EVENTS` transaccionalmente.
-- Timeouts no significan automáticamente fallo: consultar estado antes de
-  repetir la acción.
+### Phase 5 — Order Service and Checkout
 
-**Salida:** flujo checkout reproducible y comprobable ante cada punto de fallo,
-sin transacciones distribuidas ACID.
+- Create idempotent orders with SKU/name/price/currency and address snapshots;
+  do not rely on the catalog to rewrite history.
+- Coordinate the Saga: cart -> PENDING order -> reservation -> payment ->
+  confirmation; persist states that allow resumption/reconciliation.
+- Implement compensations: a rejected payment releases inventory and cancels;
+  an approved payment followed by a later failure requires recovery/refund.
+- Use `IDEMPOTENCY_KEYS`, `INBOX_EVENTS`, and `OUTBOX_EVENTS` transactionally.
+- Timeouts do not automatically mean failure: check status before repeating an
+  action.
 
-### Fase 6 — Payment Service
+**Exit criteria:** reproducible checkout flow verifiable at every failure
+point, without distributed ACID transactions.
 
-- Implementar solicitud/consulta de pago, transacciones y estados en Oracle.
-- Proveedor simulado con resultados de aprobación, rechazo, fondos
-  insuficientes, timeout y error técnico; no usar PAN/tarjetas reales.
-- Proteger cobro frente a repetición con idempotencia persistente y hash de
-  solicitud; contemplar resultado desconocido y reconciliación.
-- Implementar outbox/inbox/eventos y definir reembolso como compensación.
+### Phase 6 — Payment Service
 
-### Fase 7 — Eventos y Notification Service
+- Implement payment request/query, transactions, and states in Oracle.
+- Simulated provider with approval, rejection, insufficient funds, timeout,
+  and technical-error outcomes; do not use real PAN/card data.
+- Protect charges from repetition with persistent idempotency and request
+  hashing; account for unknown outcomes and reconciliation.
+- Implement outbox/inbox/events and define refunds as compensation.
 
-- Definir contratos versionados de eventos, keys de partición, topics,
-  consumer groups, offsets y política de retención.
-- Publicar solo desde Outbox; consumidores idempotentes con Inbox cuando se
-  necesita deduplicación persistente.
-- Configurar retry acotado, backoff y Dead Letter Topic; no bloquear una
-  transacción HTTP esperando notificaciones.
-- Implementar notificaciones solo para eventos aprobados, sin enviar emails
-  reales en pruebas; controlar duplicación y acumulación de mensajes.
+### Phase 7 — Events and Notification Service
 
-### Fase 8 — API Gateway y frontends
+- Define versioned event contracts, partition keys, topics, consumer groups,
+  offsets, and retention policy.
+- Publish only from Outbox; make consumers idempotent with Inbox where
+  persistent deduplication is required.
+- Configure bounded retries, backoff, and a Dead Letter Topic; do not block an
+  HTTP transaction while waiting for notifications.
+- Implement notifications only for approved events; do not send real emails in
+  tests; control duplication and message buildup.
 
-- Consolidar rutas públicas/protegidas, límites y validación JWT local;
-  mantener autorización de dominio en cada servicio.
-- Angular consume contratos estables: auth, catálogo, carrito, checkout,
-  órdenes y resultado de pago. Usar paginación/virtualización para tablas
-  grandes, cancelación de búsquedas y manejo seguro de tokens.
-- Probar RxJS (`switchMap`, `concatMap`, etc.) según semántica, lifecycle,
-  `AsyncPipe`/`takeUntilDestroyed`, OnPush/Signals, XSS/CSRF/CORS e interceptors.
-- React es un cliente posterior del mismo contrato, no otro backend.
+### Phase 8 — API Gateway and Frontends
 
-### Fase 9 — Redis y rendimiento medido
+- Consolidate public/protected routes, limits, and local JWT validation; keep
+  domain authorization in each service.
+- Angular consumes stable contracts: auth, catalog, cart, checkout, orders,
+  and payment results. Use pagination/virtualization for large tables, search
+  cancellation, and safe token handling.
+- Test RxJS (`switchMap`, `concatMap`, etc.) according to semantics, lifecycle,
+  `AsyncPipe`/`takeUntilDestroyed`, OnPush/Signals, XSS/CSRF/CORS, and interceptors.
+- React is a later client of the same contract, not another backend.
 
-- Establecer primero una línea base de latencia, throughput, consultas y pool.
-- Añadir Redis en lecturas justificadas (inicialmente catálogo/productos) con
-  TTL, key design e invalidación al cambiar producto/precio/estado.
-- Definir comportamiento si Redis no está disponible y coherencia entre
-  instancias. La base sigue siendo la fuente de verdad.
-- Probar valores obsoletos, invalidación, cache stampede y recuperación.
+### Phase 9 — Redis and Measured Performance
 
-### Fase 10 — Observabilidad, CI/CD y despliegue
+- First establish a baseline for latency, throughput, queries, and pool usage.
+- Add Redis for justified reads (initially catalog/products) with TTL, key
+  design, and invalidation on product/price/status changes.
+- Define behavior when Redis is unavailable and consistency across instances.
+  The database remains the source of truth.
+- Test stale values, invalidation, cache stampedes, and recovery.
 
-- Añadir logs estructurados con correlation/trace ID, métricas y trazas sin PII,
-  tokens ni datos sensibles.
-- Medir tiempos HTTP/SQL, pool Hikari, uso de threads/heap/GC, consumo Kafka y
-  retraso Outbox/Inbox; preparar diagnóstico HTTP 500, thread/heap dumps y
+### Phase 10 — Observability, CI/CD, and Deployment
+
+- Add structured logs with correlation/trace IDs, metrics, and traces without
+  PII, tokens, or sensitive data.
+- Measure HTTP/SQL times, Hikari pool, threads/heap/GC usage, Kafka consumption,
+  and Outbox/Inbox lag; prepare HTTP 500 diagnostics, thread/heap dumps, and
   profiling.
-- Dimensionar HTTP executors y Hikari usando concurrencia, latencia, throughput,
-  Ley de Little, límite Oracle y número total de réplicas; no aumentar pools
-  indiscriminadamente.
-- Añadir Dockerfiles y pipeline CI; luego Compose para entorno local y
-  Kubernetes/Helm, Secrets/ConfigMaps, readiness/liveness y diagnóstico
-  `kubectl`.
+- Size HTTP executors and Hikari using concurrency, latency, throughput,
+  Little's Law, Oracle limits, and total replica count; do not indiscriminately
+  increase pools.
+- Add Dockerfiles and a CI pipeline; then Compose for local environments and
+  Kubernetes/Helm, Secrets/ConfigMaps, readiness/liveness, and `kubectl`
+  diagnostics.
 
-## 4. Estrategia transversal de pruebas
+## 4. Cross-Cutting Testing Strategy
 
-Por cada servicio:
+See `../testing-standards/testing-standards.md` for the complete conventions
+document. Per-service summary:
 
-1. Unit tests de reglas de dominio y mappers relevantes.
-2. Pruebas de repositorio contra el motor real cuando importen dialecto,
-   transacciones, constraints o locking (Oracle/Mongo Testcontainers cuando el
-   entorno CI lo permita).
-3. Pruebas web con MockMvc: contrato, validación, roles, status codes, errores
-   y paginación.
-4. Integración de cliente remoto con WireMock o servidor simulado.
-5. Pruebas de concurrencia con transacciones independientes y sin `sleep` como
-   mecanismo de sincronización.
-6. Pruebas de fallos, retry, duplicados, timeouts, rollback y recuperación.
-7. Build/test incremental del módulo afectado antes de ampliar a todo el reactor.
+1. Unit tests for relevant domain rules and mappers.
+2. Repository tests against the real engine when dialect, transactions,
+   constraints, or locking matter (Oracle Testcontainers, real Liquibase).
+3. MockMvc web tests: contract, validation, roles, status codes, errors, and
+   pagination.
+4. Remote client integration using WireMock or a simulated server.
+5. Concurrency tests with independent transactions and without `sleep` as a
+   synchronization mechanism.
+6. Failure, retry, duplicate, timeout, rollback, and recovery tests.
+7. Incremental build/test of the affected module before expanding to the whole
+   reactor.
 
-No considerar una prueba con mocks evidencia de locking Oracle ni de atomicidad
-MongoDB.
+Key points (see standards for details):
+- Mockito strict stubbing by default; no `lenient()`.
+- Real entities and DTOs in tests; mocks only for external dependencies.
+- `verifyNoInteractions()` in negative tests to confirm downstream suppression.
+- Oracle Testcontainers with pinned image (`gvenzl/oracle-free:23-slim-faststart`).
+- Liquibase runs the real master changelog with service contexts.
+- No local Oracle fallback; fail clearly if Docker is unavailable.
+- JaCoCo in the `verify` phase; coverage is advisory, with no arbitrary thresholds.
 
-## 5. Criterios globales de terminado
+A test with mocks is not evidence of Oracle locking or MongoDB atomicity.
 
-- Cada endpoint tiene contrato, autorización, DTO, validación y errores
-  documentados.
-- Persistencia respeta el esquema y migraciones propiedad del servicio.
-- Los listados son paginados; las consultas y descargas grandes tienen uso de
-  memoria acotado.
-- Concurrencia/idempotencia están demostradas con pruebas apropiadas.
-- Ningún servicio lee/escribe la base de otro.
-- Builds y pruebas relevantes pasan; los fallos preexistentes se distinguen de
-  los introducidos por la fase.
-- Operaciones críticas son observables y recuperables sin revelar datos
-  sensibles.
-- El incremento se ejecuta localmente y sus instrucciones se mantienen al día.
+## 5. Global Definition of Done
 
-## 6. Trazabilidad del feedback
+- Every endpoint has a documented contract, authorization, DTO, validation,
+  and error behavior.
+- Persistence respects the schema and migrations owned by the service.
+- Listings are paginated; large queries and downloads use bounded memory.
+- Concurrency/idempotency are demonstrated with appropriate tests.
+- No service reads/writes another service's database.
+- Relevant builds and tests pass; pre-existing failures are distinguished
+  from those introduced by the phase.
+- Critical operations are observable and recoverable without exposing
+  sensitive data.
+- The increment runs locally and its instructions are kept up to date.
 
-| Feedback | Práctica/entrega |
+## 6. Feedback Traceability
+
+| Feedback | Practice/deliverable |
 |---|---|
-| Java Core, concurrencia, ThreadLocal y async | Ejercicios con lifecycle, contención, timeouts y diagnósticos; async solo para tareas con caso claro |
-| Pools, Hikari, Ley de Little y rendimiento | Medición/escenarios de carga en Fases 9–10 |
-| Circuit breaker, retry, bulkhead, timeout | Clientes remotos en Order/Inventory/Payment con retry idempotente |
-| Idempotencia, locking, Saga y Outbox | Inventory, Order, Payment y consumers |
-| Streaming seguro de archivos grandes | Product export; memoria acotada, auth, headers, CSV injection, cancelación y pruebas de volumen |
-| Spring, transacciones, N+1, tests | Cada vertical slice y sus gates de pruebas |
-| MongoDB CRUD, updates, arrays, explain, aggregation | Fase Cart |
-| Redis caché y consistencia | Fase 9, después de la línea base |
-| Angular/RxJS, performance y seguridad | Fase 8 |
-| Docker, Jenkins/CI, Kubernetes | Fase 10 |
-| Code challenge y autonomía | Leer contrato, implementar incremental, compilar y probar escenarios exitosos/error en cada fase |
+| Java Core, concurrency, ThreadLocal, and async | Exercises with lifecycle, contention, timeouts, and diagnostics; async only for tasks with a clear use case |
+| Pools, Hikari, Little's Law, and performance | Measurement/load scenarios in Phases 9–10 |
+| Circuit breaker, retry, bulkhead, timeout | Remote clients in Order/Inventory/Payment with idempotent retry |
+| Idempotency, locking, Saga, and Outbox | Inventory, Order, Payment, and consumers |
+| Safe streaming of large files | Product export; bounded memory, auth, headers, CSV injection, cancellation, and volume tests |
+| Spring, transactions, N+1, tests | Each vertical slice and its test gates |
+| MongoDB CRUD, updates, arrays, explain, aggregation | Cart phase |
+| Redis caching and consistency | Phase 9, after the baseline |
+| Angular/RxJS, performance, and security | Phase 8 |
+| Docker, Jenkins/CI, Kubernetes | Phase 10 |
+| Code challenge and autonomy | Read the contract, implement incrementally, compile, and test success/error scenarios in each phase |
 
-## 7. Fuentes consolidadas
+## 7. Consolidated Sources
 
 - `../feedback/technical-interview-feedback.txt`
 - `../feedback/comparacion-cv-vs-linkedin.txt`
 - `../database-design-and-planning/Planificación y diseño de bases de datos.txt`
 - `../database-design-and-planning/plan-implementacion-base-de-datos.md`
-- Código y POMs bajo `../../app/backend/shopping-cart-api/` (estado a la fecha
-  de revisión de este plan).
+- Code and POMs under `../../app/backend/shopping-cart-api/` (state as of this
+  plan's review).
