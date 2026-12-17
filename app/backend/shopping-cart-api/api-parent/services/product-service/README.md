@@ -216,3 +216,33 @@ integración reproducible en CI.
 La propiedad de datos, convenciones de migración y el esquema aprobado están en
 [el diseño de bases de datos](../../../../../../docs/Planificación%20y%20diseño%20de%20bases%20de%20datos.txt)
 y [el plan de implementación de bases de datos](../../../../../../docs/plan-implementacion-base-de-datos.md).
+
+## Code Coverage (Jacoco)
+
+JaCoCo generates bytecode coverage reports for this service.
+
+Run tests and generate the report for this service only:
+
+```bash
+mvn -pl api-parent/services/product-service verify
+```
+
+Or generate only the report after tests have run:
+
+```bash
+mvn -pl api-parent/services/product-service jacoco:report
+```
+
+To generate reports for all modules in the project, run from the repository root:
+
+```bash
+mvn verify
+```
+
+Reports:
+
+- HTML (this service): `api-parent/services/product-service/target/site/jacoco/index.html`
+- XML / CI (this service): `api-parent/services/product-service/target/site/jacoco/jacoco.xml`
+- HTML per module: `<module>/target/site/jacoco/index.html`
+
+Coverage is report-only; no thresholds are enforced. The goal is 100% coverage where possible.

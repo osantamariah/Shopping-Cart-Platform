@@ -1,0 +1,188 @@
+package com.shoppingcart.importexport.exports.formats.jsonl;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.shoppingcart.importexport.exports.api.ExportFormat;
+import com.shoppingcart.importexport.exports.api.ExportOptions;
+import com.shoppingcart.importexport.exports.api.ExportResult;
+import com.shoppingcart.importexport.exports.config.EntityExportConfig;
+import com.shoppingcart.importexport.shared.ColumnMapping;
+import com.shoppingcart.importexport.shared.CsvDelimiter;
+import org.junit.jupiter.api.Test;
+
+import java.io.ByteArrayOutputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class JsonlExportFormatProviderTest {
+
+    @Test
+    void getFormatReturnsJsonl() {
+        JsonlExportFormatProvider provider = new JsonlExportFormatProvider(new ObjectMapper());
+        assertEquals(ExportFormat.JSONL, provider.getFormat());
+    }
+
+    @Test
+    void getSupportedExtensionsReturnsJsonlAndNdjson() {
+        JsonlExportFormatProvider provider = new JsonlExportFormatProvider(new ObjectMapper());
+        assertEquals(2, provider.getSupportedExtensions().size());
+        assertTrue(provider.getSupportedExtensions().contains("jsonl"));
+        assertTrue(provider.getSupportedExtensions().contains("ndjson"));
+    }
+
+    @Test
+    void exportWritesJsonlRecords() {
+        JsonlExportFormatProvider provider = new JsonlExportFormatProvider(new ObjectMapper());
+
+        EntityExportConfig<Map<String, Object>> config = new EntityExportConfig<>() {
+            @Override
+            public String getEntityName() {
+                return "test";
+            }
+
+            @Override
+            public List<ColumnMapping> getColumnMappings() {
+                return List.of(
+                        ColumnMapping.simple("Name", "name", true),
+                        ColumnMapping.simple("Price", "price", true)
+                );
+            }
+
+            @Override
+            public Map<String, Object> toExportMap(Map<String, Object> entity) {
+                return entity;
+            }
+
+            @Override
+            public Map<String, Object> toExportMapRaw(Object entity) {
+                return (Map<String, Object>) entity;
+            }
+
+            @Override
+            public java.util.stream.Stream<Map<String, Object>> getEntities(ExportOptions options) {
+                return java.util.stream.Stream.of(
+                        Map.of("name", "Widget", "price", "10.00"),
+                        Map.of("name", "Gadget", "price", "20.00")
+                );
+            }
+        };
+
+        ExportOptions options = ExportOptions.builder()
+                .format(ExportFormat.JSONL)
+                .delimiter(CsvDelimiter.COMMA)
+                .build();
+
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        ExportResult result = provider.export(output, config, options);
+
+        String jsonl = output.toString(StandardCharsets.UTF_8);
+        String[] lines = jsonl.trim().split("\n");
+        assertEquals(2, lines.length);
+        assertTrue(lines[0].contains("\"Name\":\"Widget\""));
+        assertTrue(lines[1].contains("\"Name\":\"Gadget\""));
+        assertEquals(2, result.exportedRows());
+        assertEquals(ExportFormat.JSONL.name(), result.format());
+    }
+
+    @Test
+    void exportSkipsNullValues() {
+        JsonlExportFormatProvider provider = new JsonlExportFormatProvider(new ObjectMapper());
+
+        EntityExportConfig<Map<String, Object>> config = new EntityExportConfig<>() {
+            @Override
+            public String getEntityName() {
+                return "test";
+            }
+
+            @Override
+            public List<ColumnMapping> getColumnMappings() {
+                return List.of(
+                        ColumnMapping.simple("Name", "name", true),
+                        ColumnMapping.simple("Price", "price", false)
+                );
+            }
+
+            @Override
+            public Map<String, Object> toExportMap(Map<String, Object> entity) {
+                return entity;
+            }
+
+            @Override
+            public Map<String, Object> toExportMapRaw(Object entity) {
+                return (Map<String, Object>) entity;
+            }
+
+            @Override
+            public java.util.stream.Stream<Map<String, Object>> getEntities(ExportOptions options) {
+                Map<String, Object> row = new java.util.HashMap<>();
+                row.put("name", "Widget");
+                row.put("price", null);
+                return java.util.stream.Stream.of(row);
+            }
+        };
+
+        ExportOptions options = ExportOptions.builder()
+                .format(ExportFormat.JSONL)
+                .delimiter(CsvDelimiter.COMMA)
+                .build();
+
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        provider.export(output, config, options);
+
+        String jsonl = output.toString(StandardCharsets.UTF_8);
+        assertTrue(jsonl.contains("\"Name\":\"Widget\""));
+        assertFalse(jsonl.contains("\"Price\""));
+    }
+
+    @Test
+    void exportThrowsExportExceptionOnError() {
+        JsonlExportFormatProvider provider = new JsonlExportFormatProvider(new ObjectMapper());
+
+        EntityExportConfig<Map<String, Object>> config = new EntityExportConfig<>() {
+            @Override
+            public String getEntityName() {
+                return "test";
+            }
+
+            @Override
+            public List<ColumnMapping> getColumnMappings() {
+                return List.of(
+                        ColumnMapping.simple("Name", "name", true)
+                );
+            }
+
+            @Override
+            public Map<String, Object> toExportMap(Map<String, Object> entity) {
+                return entity;
+            }
+
+            @Override
+            public Map<String, Object> toExportMapRaw(Object entity) {
+                return (Map<String, Object>) entity;
+            }
+
+            @Override
+            public java.util.stream.Stream<Map<String, Object>> getEntities(ExportOptions options) {
+                throw new RuntimeException("stream error");
+            }
+        };
+
+        ExportOptions options = ExportOptions.builder()
+                .format(ExportFormat.JSONL)
+                .delimiter(CsvDelimiter.COMMA)
+                .build();
+
+        OutputStream brokenOutput = new OutputStream() {
+            @Override
+            public void write(int b) {
+                throw new RuntimeException("write error");
+            }
+        };
+
+        assertThrows(com.shoppingcart.importexport.exports.exception.ExportException.class,
+                () -> provider.export(brokenOutput, config, options));
+    }
+}

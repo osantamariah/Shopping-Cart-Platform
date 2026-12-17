@@ -36,6 +36,7 @@
 
         <!-- Maven plugins -->
         <maven-compiler.version>3.14.1</maven-compiler.version>
+        <jacoco.version>0.8.16</jacoco.version>
     </properties>
 
     <!-- =============================================================== -->
@@ -168,6 +169,27 @@
 
                         </annotationProcessorPaths>
                     </configuration>
+                </plugin>
+
+                <!-- JaCoCo Code Coverage -->
+                <plugin>
+                    <groupId>org.jacoco</groupId>
+                    <artifactId>jacoco-maven-plugin</artifactId>
+                    <version>${jacoco.version}</version>
+                    <executions>
+                        <execution>
+                            <goals>
+                                <goal>prepare-agent</goal>
+                            </goals>
+                        </execution>
+                        <execution>
+                            <id>report</id>
+                            <goals>
+                                <goal>report</goal>
+                            </goals>
+                            <phase>verify</phase>
+                        </execution>
+                    </executions>
                 </plugin>
 
             </plugins>
